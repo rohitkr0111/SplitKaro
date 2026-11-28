@@ -1,4 +1,4 @@
-import type { Group, Balance, Settlement } from './types';
+import type { Group, Balance, Settlement, ExpenseCategory } from './types';
 import { format as dateFnsFormat } from 'date-fns';
 
 /**
@@ -120,6 +120,16 @@ export const CATEGORY_ICONS: Record<string, string> = {
   other: '📦',
 };
 
+export const CATEGORY_COLORS: Record<ExpenseCategory, string> = {
+  food: '#F59E0B',
+  transport: '#3B82F6',
+  accommodation: '#8B5CF6',
+  activities: '#EC4899',
+  shopping: '#10B981',
+  utilities: '#F97316',
+  other: '#6B7280',
+};
+
 export const CATEGORY_LABELS: Record<string, string> = {
   food: 'Food & Drinks',
   transport: 'Transport',
@@ -129,6 +139,299 @@ export const CATEGORY_LABELS: Record<string, string> = {
   utilities: 'Utilities',
   other: 'Other',
 };
+
+export interface MonthExpenseItem {
+  id: string;
+  groupId: string;
+  groupName: string;
+  groupEmoji: string;
+  title: string;
+  amount: number;
+  date: string;
+  category: ExpenseCategory;
+  paidBy: string;
+  paidByName: string;
+  isPaidByMe: boolean;
+  isSharedWithMe: boolean;
+  myShare: number;
+  myNet: number;
+  splitCount: number;
+  splitMembers: string[];
+  note?: string;
+}
+
+export interface MonthlyExpenseReport {
+  monthKey: string;
+  monthLabel: string;
+  totalGroupSpend: number;
+  youPaidTotal: number;
+  yourShareTotal: number;
+  youLentTotal: number;
+  youBorrowedTotal: number;
+  netBalance: number;
+  dailyAverage: number;
+  transactionCount: number;
+  categoryBreakdown: {
+    category: ExpenseCategory;
+    label: string;
+    icon: string;
+    color: string;
+    totalAmount: number;
+    yourShare: number;
+    count: number;
+    percentage: number;
+  }[];
+  dailySpend: {
+    day: number;
+    dateStr: string;
+    dayName: string;
+    totalAmount: number;
+    yourShare: number;
+  }[];
+  transactions: MonthExpenseItem[];
+}
+
+/**
+ * Calculates a detailed monthly expense analysis and report across all user groups.
+ */
+export function calculateMonthlyExpenseReport(
+  groups: Group[],
+  currentUserIdOrPhone: string,
+  targetDate: Date
+): MonthlyExpenseReport {
+  const targetYear = targetDate.getFullYear();
+  const targetMonth = targetDate.getMonth(); // 0-indexed
+  const daysInMonth = new Date(targetYear, targetMonth + 1, 0).getDate();
+  const monthKey = `${targetYear}-${String(targetMonth + 1).padStart(2, '0')}`;
+  const monthLabel = dateFnsFormat(targetDate, 'MMMM yyyy');
+
+  const transactions: MonthExpenseItem[] = [];
+  const normalizedUserIdent = (currentUserIdOrPhone || '').trim().toLowerCase();
+  const userDigits = normalizedUserIdent.replace(/\D/g, '');
+
+  for (const group of groups) {
+    // Find this user's member entry in the group
+    const myMember = group.members.find((m) => {
+      if (m.userId && m.userId === currentUserIdOrPhone) return true;
+      const mIdent = (m.phone || m.identifier || '').trim().toLowerCase();
+      if (mIdent && mIdent === normalizedUserIdent) return true;
+      const mDigits = mIdent.replace(/\D/g, '');
+      if (mDigits && userDigits && mDigits.length >= 7 && mDigits === userDigits) return true;
+      return false;
+    });
+
+    const myMemberId = myMember?.id;
+    const memberMap = Object.fromEntries(group.members.map((m) => [m.id, m.name]));
+
+    for (const exp of group.expenses) {
+      const expDate = new Date(exp.date);
+      if (isNaN(expDate.getTime())) continue;
+      if (expDate.getFullYear() !== targetYear || expDate.getMonth() !== targetMonth) continue;
+
+      const isPaidByMe = Boolean(myMemberId && exp.paidBy === myMemberId);
+      const isSharedWithMe = Boolean(myMemberId && exp.splitAmong.includes(myMemberId));
+
+      const splitCount = exp.splitAmong.length || 1;
+      const myShare = isSharedWithMe ? Math.round((exp.amount / splitCount) * 100) / 100 : 0;
+      const myNet = (isPaidByMe ? exp.amount : 0) - myShare;
+
+      transactions.push({
+        id: exp.id,
+        groupId: group.id,
+        groupName: group.name,
+        groupEmoji: group.emoji,
+        title: exp.title,
+        amount: exp.amount,
+        date: exp.date,
+        category: exp.category,
+        paidBy: exp.paidBy,
+        paidByName: memberMap[exp.paidBy] || 'Someone',
+        isPaidByMe,
+        isSharedWithMe,
+        myShare,
+        myNet,
+        splitCount,
+        splitMembers: exp.splitAmong.map((id) => memberMap[id] || 'Unknown'),
+        note: exp.note,
+      });
+    }
+  }
+
+  // Sort descending by date
+  transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
+  let totalGroupSpend = 0;
+  let youPaidTotal = 0;
+  let yourShareTotal = 0;
+  let youLentTotal = 0;
+  let youBorrowedTotal = 0;
+
+  for (const t of transactions) {
+    totalGroupSpend += t.amount;
+    if (t.isPaidByMe) youPaidTotal += t.amount;
+    yourShareTotal += t.myShare;
+    if (t.myNet > 0) youLentTotal += t.myNet;
+    if (t.myNet < 0) youBorrowedTotal += Math.abs(t.myNet);
+  }
+
+  const netBalance = youPaidTotal - yourShareTotal;
+  const now = new Date();
+  const isCurrentMonth = now.getFullYear() === targetYear && now.getMonth() === targetMonth;
+  const passedDays = isCurrentMonth ? Math.max(1, now.getDate()) : daysInMonth;
+  const dailyAverage = Math.round((yourShareTotal / passedDays) * 100) / 100;
+
+  // Category breakdown
+  const categoryMap: Record<
+    ExpenseCategory,
+    { total: number; yourShare: number; count: number }
+  > = {
+    food: { total: 0, yourShare: 0, count: 0 },
+    transport: { total: 0, yourShare: 0, count: 0 },
+    accommodation: { total: 0, yourShare: 0, count: 0 },
+    activities: { total: 0, yourShare: 0, count: 0 },
+    shopping: { total: 0, yourShare: 0, count: 0 },
+    utilities: { total: 0, yourShare: 0, count: 0 },
+    other: { total: 0, yourShare: 0, count: 0 },
+  };
+
+  for (const t of transactions) {
+    const cat = categoryMap[t.category] ? t.category : 'other';
+    categoryMap[cat].total += t.amount;
+    categoryMap[cat].yourShare += t.myShare;
+    categoryMap[cat].count += 1;
+  }
+
+  const categoryBreakdown = (Object.keys(categoryMap) as ExpenseCategory[])
+    .map((cat) => {
+      const data = categoryMap[cat];
+      const baseTotal = yourShareTotal > 0 ? yourShareTotal : totalGroupSpend;
+      const compareAmount = yourShareTotal > 0 ? data.yourShare : data.total;
+      const percentage = baseTotal > 0 ? Math.round((compareAmount / baseTotal) * 100) : 0;
+      return {
+        category: cat,
+        label: CATEGORY_LABELS[cat] || cat,
+        icon: CATEGORY_ICONS[cat] || '📦',
+        color: CATEGORY_COLORS[cat] || '#6B7280',
+        totalAmount: data.total,
+        yourShare: data.yourShare,
+        count: data.count,
+        percentage,
+      };
+    })
+    .sort((a, b) => b.yourShare - a.yourShare || b.totalAmount - a.totalAmount);
+
+  // Daily spend breakdown for the entire month
+  const dailyMap: Record<number, { total: number; yourShare: number }> = {};
+  for (let d = 1; d <= daysInMonth; d++) {
+    dailyMap[d] = { total: 0, yourShare: 0 };
+  }
+
+  for (const t of transactions) {
+    const day = new Date(t.date).getDate();
+    if (dailyMap[day]) {
+      dailyMap[day].total += t.amount;
+      dailyMap[day].yourShare += t.myShare;
+    }
+  }
+
+  const dailySpend = Object.entries(dailyMap).map(([dayStr, data]) => {
+    const day = Number(dayStr);
+    const dateObj = new Date(targetYear, targetMonth, day);
+    return {
+      day,
+      dateStr: dateFnsFormat(dateObj, 'yyyy-MM-dd'),
+      dayName: dateFnsFormat(dateObj, 'EEE'),
+      totalAmount: data.total,
+      yourShare: data.yourShare,
+    };
+  });
+
+  return {
+    monthKey,
+    monthLabel,
+    totalGroupSpend,
+    youPaidTotal,
+    yourShareTotal,
+    youLentTotal,
+    youBorrowedTotal,
+    netBalance,
+    dailyAverage,
+    transactionCount: transactions.length,
+    categoryBreakdown,
+    dailySpend,
+    transactions,
+  };
+}
+
+/**
+ * Generates an exportable / shareable text report for a month's expenses.
+ */
+export function generateMonthlyReportSummary(
+  report: MonthlyExpenseReport,
+  userName: string
+): string {
+  const div = '━━━━━━━━━━━━━━━━━━━━━━';
+  const thin = '─────────────────────';
+  const lines: string[] = [];
+
+  lines.push(`📊 *SPLITKARO MONTHLY EXPENSE REPORT*`);
+  lines.push(`📅 *${report.monthLabel}*`);
+  lines.push(`👤 Member: *${userName}*`);
+  lines.push(div);
+  lines.push('');
+
+  lines.push(`💰 *FINANCIAL SUMMARY*`);
+  lines.push(thin);
+  lines.push(`• Total Expenses: *${report.transactionCount} transactions*`);
+  lines.push(`• Total Shared Spend: *${formatCurrency(report.totalGroupSpend)}*`);
+  lines.push(`• Amount You Paid Upfront: *${formatCurrency(report.youPaidTotal)}*`);
+  lines.push(`• Your Actual Share (Consumed): *${formatCurrency(report.yourShareTotal)}*`);
+  lines.push(`• Daily Average Share: *${formatCurrency(report.dailyAverage)} / day*`);
+  lines.push('');
+
+  if (report.netBalance > 0.01) {
+    lines.push(`✅ *Net Settlement: You are owed ${formatCurrency(report.netBalance)}*`);
+  } else if (report.netBalance < -0.01) {
+    lines.push(`❌ *Net Settlement: You owe ${formatCurrency(Math.abs(report.netBalance))}*`);
+  } else {
+    lines.push(`✅ *Net Settlement: All settled up!*`);
+  }
+  lines.push('');
+
+  const activeCategories = report.categoryBreakdown.filter((c) => c.count > 0);
+  if (activeCategories.length > 0) {
+    lines.push(`🏷️ *CATEGORY BREAKDOWN*`);
+    lines.push(thin);
+    for (const c of activeCategories) {
+      lines.push(
+        `${c.icon} *${c.label}*: ${formatCurrency(c.yourShare || c.totalAmount)} (${c.percentage}%) · ${c.count} items`
+      );
+    }
+    lines.push('');
+  }
+
+  if (report.transactions.length > 0) {
+    lines.push(`🧾 *TOP EXPENSES*`);
+    lines.push(thin);
+    const topExpenses = [...report.transactions]
+      .sort((a, b) => (b.myShare || b.amount) - (a.myShare || a.amount))
+      .slice(0, 8);
+
+    for (const t of topExpenses) {
+      const dateFormatted = dateFnsFormat(new Date(t.date), 'dd MMM');
+      const actionText = t.isPaidByMe ? 'You paid' : `${t.paidByName} paid`;
+      lines.push(`• ${t.title} [${t.groupName}] — *${formatCurrency(t.amount)}*`);
+      lines.push(`  (${dateFormatted} · ${actionText} · Your share: ${formatCurrency(t.myShare)})`);
+    }
+    lines.push('');
+  }
+
+  lines.push(div);
+  lines.push(`_Generated by SplitWise Expense Tracker_`);
+  lines.push(`_${dateFnsFormat(new Date(), 'dd MMM yyyy, hh:mm a')}_`);
+
+  return lines.join('\n');
+}
 
 /**
  * Generate a personal bill text for a single member — suitable for WhatsApp.
@@ -237,7 +540,7 @@ export function generatePersonalBill(group: Group, memberId: string): string {
   }
 
   lines.push(div);
-  lines.push(`_Generated by SplitKaro 💸_`);
+  lines.push(`_Generated by SplitWise Expense Tracker_`);
   lines.push(`_${dateFnsFormat(new Date(), 'dd MMM yyyy, hh:mm a')}_`);
 
   return lines.join('\n');
@@ -263,7 +566,7 @@ export function generateTextReceipt(group: Group): string {
   const div = '━━━━━━━━━━━━━━━━━━━━━━';
   const thin = '─────────────────────';
 
-  lines.push(`💸 *SplitKaro Receipt*`);
+  lines.push(`*SplitWise Group Receipt*`);
   lines.push(div);
   lines.push(`${group.emoji} *${group.name}*`);
   if (group.description) lines.push(`📝 ${group.description}`);
@@ -350,7 +653,7 @@ export function generateTextReceipt(group: Group): string {
   }
   lines.push('');
   lines.push(div);
-  lines.push(`_Powered by SplitKaro 💸_`);
+  lines.push(`_Powered by SplitWise Expense Tracker_`);
 
   return lines.join('\n');
 }

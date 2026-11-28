@@ -556,9 +556,9 @@ export const Receipt: React.FC = () => {
         {/* Footer */}
         <div className="receipt-footer border-t border-gray-100 px-6 py-4 bg-gray-50 flex items-center justify-between print:flex">
           <div className="flex items-center gap-2 text-gray-400 text-xs">
-            <span>💸</span>
-            <span className="font-semibold text-green-600">SplitKaro</span>
-            <span>· Split expenses with friends</span>
+            <img src="/icon.png" alt="SplitWise" className="w-4 h-4 rounded object-contain" />
+            <span className="font-semibold text-gray-700">SplitWise</span>
+            <span>· Expense Tracker</span>
           </div>
           <div className="text-gray-400 text-xs">{generatedAt}</div>
         </div>

@@ -28,15 +28,13 @@
 | 📤 **Share via WhatsApp** | Send the receipt directly to your group chat |
 | 📱 **Native Share** | Use your device's share sheet (SMS, Telegram, Email…) |
 | ☁️ **Shared cloud groups** | Sign in from any device and see expense changes live |
-| 🔒 **Private membership** | A group is only visible to its invited mobile numbers |
+| 🔒 **Private membership** | A group is only visible to its invited members (by email or phone) |
 
 ---
 
 ## 🚀 Live Demo
 
-👉 **[splitkaro.netlify.app](https://splitkaro.netlify.app)** *(update this link after deploying)*
 
----
 
 ## 🖥️ Tech Stack
 
@@ -145,13 +143,16 @@ Complete this once as the app administrator. It creates a private cloud database
 
 This creates the groups, members, expenses, advances, and settlement tables. It also enables row-level security: only people listed in a group can read or change that group’s financial data.
 
-### 3. Configure mobile number and password sign-in
+### 3. Configure authentication (No Twilio or SMS provider needed)
 
-1. In Supabase, open **Authentication → Sign In / Providers → Phone** and enable the Phone provider.
-2. Turn **Confirm phone** / **Enable phone confirmations** off.
-3. Save the settings. No SMTP, Twilio, or SMS provider is needed for this no-verification flow.
+1. In Supabase, open **Authentication → Providers → Email** and ensure Email is enabled.
+2. (Recommended) Turn off **Confirm email** in **Authentication → Providers → Email** so users can sign in immediately after creating an account without waiting for email verification links.
+3. Save the settings. **No Twilio, SMTP, or SMS provider setup is required.**
 
-Members create an account with their name, mobile number, and password. Use international E.164 format, for example `+919876543210`. Their mobile number is not verified, so this is appropriate only when you accept that someone could register a number they do not own.
+Users can create an account with their **Full Name**, **Email or Phone number** (e.g. `user@example.com` or `9876543210` / `+919876543210`), and **Password**. Later, they can sign in anytime using their chosen Email or Phone and Password.
+
+> **Upgrading from the previous schema?**  
+> If you already ran an earlier schema, run [`supabase/migrations/20261128_email_or_phone_auth.sql`](supabase/migrations/20261128_email_or_phone_auth.sql) in the Supabase SQL Editor to allow email or phone identifiers for group members.
 
 ### 4. Add the environment variables
 
@@ -168,13 +169,13 @@ For Netlify, open **Site configuration → Environment variables** and add the s
 
 1. Open the deployed app in a private/incognito browser window.
 2. Create an account and sign in.
-3. Create a group. Include your current signed-in mobile number as one of the members.
-4. Add an expense, then open the app on a second browser or device and sign in with an invited mobile number and its password.
+3. Create a group. Your current signed-in name and email/phone will automatically be pre-filled as the first member.
+4. Add an expense, then open the app on a second browser or device and sign in with an invited email/phone and password.
 5. Confirm that the group and the new expense appear without a refresh.
 
 ### How members join a group
 
-When creating a group or adding a member, enter the mobile number that person will use to sign in, including its country code. Tell them to open the deployed app and create an account with that exact number. The app then automatically links their account to the group and enables live sync.
+When creating a group or adding a member, enter the email address or mobile number that person will use to sign in. Tell them to open the deployed app and sign up or sign in with that exact email or mobile number. The app then automatically links their account to the group and enables live sync.
 
 | Who | Permissions |
 | --- | --- |
@@ -184,12 +185,9 @@ When creating a group or adding a member, enter the mobile number that person wi
 ### Troubleshooting
 
 - **“Cloud sync needs configuration”** — one or both `VITE_SUPABASE_*` variables are missing, misspelled, or the site was not redeployed after adding them.
-- **An invited person cannot see the group** — make sure they signed in with exactly the mobile number entered for them, including the same country code.
-- **“Phone provider disabled”** — enable the Phone provider in Supabase Authentication → Sign In / Providers and save.
-- **Confirmation link returns to the wrong page** — add the exact deployed domain under Supabase Authentication redirect URLs.
+- **An invited person cannot see the group** — make sure they signed in with the same email address or mobile number entered for them in the group.
+- **“Invalid login credentials”** — double-check the email/phone and password entered. If signing up for the first time, switch to the "Create Account" tab.
 - **Updates do not appear live** — ensure the complete schema script ran successfully; it enables the Supabase Realtime publication.
-
-> Existing groups saved with the earlier email-based schema cannot be safely auto-migrated, because they have no verified member mobile identities. If you ran the old schema but created no groups, run [`supabase/migrations/20261125_phone_auth.sql`](supabase/migrations/20261125_phone_auth.sql) once in the Supabase SQL Editor before using this version.
 
 ### Build for Production
 

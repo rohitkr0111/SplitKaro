@@ -9,9 +9,10 @@ import {
   ShoppingBag, Wallet, Receipt, Trash2, ArrowRight,
   TrendingUp, Users, UserPlus, Check, X, ArrowLeft,
   Search, Filter, Edit3, CheckCircle2,
-  ChevronDown, ChevronUp, Zap,
+  ChevronDown, ChevronUp, ArrowRightLeft,
 } from 'lucide-react';
 import { format } from 'date-fns';
+import { isValidIdentifier } from '../lib/auth-helpers';
 
 type Tab = 'expenses' | 'advances' | 'balances';
 
@@ -185,8 +186,8 @@ export const GroupDashboard: React.FC = () => {
 
   const handleAddMember = async () => {
     const name = newMemberName.trim();
-    const phone = newMemberPhone.trim().replace(/[\s()-]/g, '');
-    if (!name || !/^\+[1-9]\d{7,14}$/.test(phone)) return setMemberError('Enter a name and mobile number with country code');
+    const phone = newMemberPhone.trim();
+    if (!name || !isValidIdentifier(phone)) return setMemberError('Enter a name and a valid email or phone number');
     if (group.members.some((m) => m.name.toLowerCase() === name.toLowerCase()))
       return setMemberError('Already exists');
     try {
@@ -245,15 +246,16 @@ export const GroupDashboard: React.FC = () => {
         </div>
         <div className="group-header-actions flex items-center gap-2 shrink-0">
           <Link to={`/groups/${group.id}/personal-bills`}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-green-200 bg-green-50 text-green-700 hover:bg-green-100 text-sm font-semibold transition-colors">
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 text-xs font-semibold transition-colors">
             <span>📨</span> Send Bills
           </Link>
           <Link to={`/groups/${group.id}/receipt`}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 text-gray-600 hover:border-green-300 hover:text-green-700 text-sm font-medium transition-colors">
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 text-xs font-semibold transition-colors">
             <Receipt size={14} /> Receipt
           </Link>
           <button onClick={() => setShowDeleteConfirm(true)}
-            className="p-2 rounded-xl text-gray-300 hover:text-red-500 hover:bg-red-50 transition-colors">
+            className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+            title="Delete group">
             <Trash2 size={16} />
           </button>
         </div>
@@ -308,7 +310,7 @@ export const GroupDashboard: React.FC = () => {
                 placeholder="Member name…"
                 className={`flex-1 px-3 py-2 rounded-xl border text-sm ${memberError ? 'border-red-300' : 'border-gray-200 focus:border-green-400'}`}
               />
-              <input type="tel" value={newMemberPhone} onChange={(e) => { setNewMemberPhone(e.target.value); setMemberError(''); }} onKeyDown={(e) => e.key === 'Enter' && handleAddMember()} placeholder="Mobile number, e.g. +919876543210" className={`flex-1 px-3 py-2 rounded-xl border text-sm ${memberError ? 'border-red-300' : 'border-gray-200 focus:border-green-400'}`} />
+              <input type="text" value={newMemberPhone} onChange={(e) => { setNewMemberPhone(e.target.value); setMemberError(''); }} onKeyDown={(e) => e.key === 'Enter' && handleAddMember()} placeholder="Email or phone (e.g. alex@gmail.com or 9876543210)" className={`flex-1 px-3 py-2 rounded-xl border text-sm ${memberError ? 'border-red-300' : 'border-gray-200 focus:border-green-400'}`} />
               <button onClick={handleAddMember}
                 className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
                 <Check size={14} /> Add
@@ -354,7 +356,7 @@ export const GroupDashboard: React.FC = () => {
           <div className="flex items-center gap-2 mb-3">
             {isFullySettled
               ? <CheckCircle2 size={15} className="text-green-600" />
-              : <Zap size={15} className="text-amber-600" />}
+              : <ArrowRightLeft size={15} className="text-amber-600" />}
             <span className={`text-sm font-semibold ${isFullySettled ? 'text-green-800' : 'text-amber-800'}`}>
               {isFullySettled ? 'All settled! 🎉' : 'Settle Up'}
             </span>
@@ -406,14 +408,12 @@ export const GroupDashboard: React.FC = () => {
       {/* ── Action buttons ── */}
       <div className="group-primary-actions grid grid-cols-2 gap-3 mb-5">
         <Link to={`/groups/${group.id}/expenses/new`}
-          className="flex items-center justify-center gap-2 text-white py-3 rounded-2xl font-semibold text-sm transition-all shadow-sm"
-          style={{ background: 'linear-gradient(135deg,#16a34a,#15803d)', boxShadow: '0 2px 8px rgba(22,163,74,.3)' }}>
-          <ShoppingBag size={16} /> Add Expense
+          className="flex items-center justify-center gap-2 bg-[#1CC29F] hover:bg-[#159C7E] text-white py-2.5 rounded-lg font-semibold text-sm transition-colors shadow-sm">
+          <ShoppingBag size={15} /> Add Expense
         </Link>
         <Link to={`/groups/${group.id}/advance`}
-          className="flex items-center justify-center gap-2 text-white py-3 rounded-2xl font-semibold text-sm transition-all shadow-sm"
-          style={{ background: 'linear-gradient(135deg,#f59e0b,#d97706)', boxShadow: '0 2px 8px rgba(245,158,11,.3)' }}>
-          <Wallet size={16} /> Advance
+          className="flex items-center justify-center gap-2 bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 py-2.5 rounded-lg font-semibold text-sm transition-colors shadow-sm">
+          <Wallet size={15} className="text-amber-600" /> Record Advance
         </Link>
       </div>
 

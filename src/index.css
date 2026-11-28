@@ -1,199 +1,112 @@
 @import "tailwindcss";
 
 @layer base {
-  * { box-sizing: border-box; }
-
-  body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: #f8fafc;
-    min-height: 100vh;
-    -webkit-font-smoothing: antialiased;
+  * {
+    box-sizing: border-box;
   }
 
-  /* Smooth scrolling */
-  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background-color: #F9FAFB;
+    color: #111827;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "tnum" 1;
+  }
 
-  /* Custom scrollbar */
-  ::-webkit-scrollbar { width: 4px; }
-  ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 2px; }
+  /* Clean, thin scrollbar */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #D1D5DB;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #9CA3AF;
+  }
 }
 
 @layer utilities {
-  .animate-slide-up {
-    animation: slideUp 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
-  .animate-fade-in {
-    animation: fadeIn 0.2s ease-out;
-  }
-  .animate-scale-in {
-    animation: scaleIn 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-  }
-  .animate-shake {
-    animation: shake 0.3s ease-in-out;
-  }
-  .glass {
-    backdrop-filter: blur(12px);
-    background: rgba(255,255,255,0.85);
-  }
+
+  /* Clean utilitarian cards */
   .card {
-    background: white;
-    border-radius: 1rem;
-    border: 1px solid #f1f5f9;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.03);
-    transition: box-shadow 0.2s, transform 0.2s;
+    background-color: #FFFFFF;
+    border: 1px solid #E5E7EB;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
   }
-  .card:hover {
-    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+
+  .card-interactive {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .card-interactive:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 8px 24px rgba(0,0,0,0.1);
+    border-color: #D1D5DB;
+    box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.06);
   }
+
+  /* Primary action button - Splitwise Teal */
   .btn-primary {
-    background: #16a34a;
-    color: white;
-    border-radius: 0.875rem;
-    padding: 0.75rem 1.5rem;
+    background-color: #1CC29F;
+    color: #FFFFFF;
+    border-radius: 0.625rem;
+    padding: 0.625rem 1.25rem;
     font-weight: 600;
-    transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
-    box-shadow: 0 2px 8px rgba(22,163,74,0.3);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, transform 0.05s ease;
   }
   .btn-primary:hover {
-    background: #15803d;
-    box-shadow: 0 4px 16px rgba(22,163,74,0.4);
-    transform: translateY(-1px);
+    background-color: #159C7E;
   }
-  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:active {
+    transform: scale(0.99);
+  }
+
+  /* Secondary button */
+  .btn-secondary {
+    background-color: #FFFFFF;
+    color: #374151;
+    border-radius: 0.625rem;
+    padding: 0.625rem 1.25rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    border: 1px solid #D1D5DB;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .btn-secondary:hover {
+    background-color: #F9FAFB;
+    border-color: #9CA3AF;
+  }
+  .btn-secondary:active {
+    transform: scale(0.99);
+  }
 }
 
-@keyframes slideUp {
-  from { opacity: 0; transform: translateY(16px) scale(0.95); }
-  to   { opacity: 1; transform: translateY(0) scale(1); }
-}
-
+/* Subtle, functional animations only */
 @keyframes fadeIn {
   from { opacity: 0; }
-  to   { opacity: 1; }
+  to { opacity: 1; }
 }
 
-@keyframes scaleIn {
-  from { opacity: 0; transform: scale(0.92); }
-  to   { opacity: 1; transform: scale(1); }
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  25%       { transform: translateX(-6px); }
-  75%       { transform: translateX(6px); }
+.animate-fade-in {
+  animation: fadeIn 0.15s ease-out;
 }
 
-@keyframes pulse-ring {
-  0%   { transform: scale(1); opacity: 0.6; }
-  100% { transform: scale(1.6); opacity: 0; }
-}
-
-/* Tab underline animation */
-.tab-active {
-  position: relative;
-}
-.tab-active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0; right: 0;
-  height: 2px;
-  background: #16a34a;
-  border-radius: 2px;
-  animation: fadeIn 0.2s ease;
-}
-
-/* Input focus glow */
-input:focus, select:focus, textarea:focus {
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(22,163,74,0.15);
-}
-
-/* Expense card enter animation */
-.expense-item {
-  animation: slideUp 0.2s ease-out;
-}
-
-/* Balance bar */
-.balance-bar-fill {
-  transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* Print */
-@media print {
-  nav, .no-print { display: none !important; }
-  body { background: white !important; }
-}
-
-/* Group dashboard mobile layout */
-.group-dashboard { width: 100%; min-width: 0; }
-.group-dashboard, .group-dashboard * { min-width: 0; }
-.group-header-actions a, .group-header-actions button { white-space: nowrap; }
-.group-stats > .card { min-width: 0; }
-.group-stats > .card > div:last-child { overflow-wrap: anywhere; }
-.group-tab { white-space: nowrap; }
-.group-dashboard [data-settlement-row] { min-width: 0; }
-.group-dashboard input { min-width: 0; }
-@media (max-width: 640px) {
-  .group-dashboard { padding: 16px 12px 32px; }
-  .group-header { flex-direction: column; align-items: stretch; gap: 12px; margin-bottom: 16px; }
-  .group-identity { min-width: 0; }
-  .group-title-row { min-width: 0; flex: 1; }
-  .group-title-row > div:last-child { min-width: 0; }
-  .group-title-row h1 { overflow-wrap: anywhere; font-size: 18px; }
-  .group-title-row p { overflow-wrap: anywhere; }
-  .group-header-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 36px; width: 100%; gap: 8px; }
-  .group-header-actions a { justify-content: center; padding: 9px 8px; font-size: 12px; }
-  .group-header-actions button { display: flex; justify-content: center; align-items: center; }
-  .group-stats { gap: 8px; margin-bottom: 14px; }
-  .group-stats > .card { padding: 10px 6px; border-radius: 12px; }
-  .group-stats > .card > div:first-child { font-size: 10px; }
-  .group-stats > .card > div:last-child { font-size: clamp(13px, 4vw, 17px); line-height: 1.25; }
-  .group-dashboard > .card { padding: 14px; }
-  .group-dashboard .group-primary-actions { gap: 8px; }
-  .group-primary-actions a { min-height: 46px; padding: 10px 6px; border-radius: 12px; font-size: 12px; }
-  .group-bill-link { gap: 10px; padding: 12px; }
-  .group-bill-link > div:nth-child(2) { min-width: 0; }
-  .group-bill-link > div:nth-child(2) > div:last-child { line-height: 1.4; }
-  .group-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; width: 100%; }
-  .group-tab { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 12px 4px; font-size: 12px; }
-  .group-tab span { margin-left: 0 !important; font-size: 10px; }
-  .group-search-row { gap: 8px; }
-  .group-search-row > button { flex: 0 0 auto; padding-inline: 10px; }
-  .group-dashboard .group-expense-row { gap: 9px; padding: 12px; }
-  .group-dashboard .group-expense-row > div:nth-child(2) > div:nth-child(2) { flex-wrap: wrap; column-gap: 5px; row-gap: 2px; }
-  .group-dashboard .group-expense-row > div:nth-child(3) { font-size: 13px; }
-  .group-dashboard .group-advance-row { padding: 12px; gap: 9px; }
-  .group-dashboard .group-advance-row > div:nth-child(3) { font-size: 13px; white-space: nowrap; }
-  .group-dashboard .expense-item .grid-cols-3 { gap: 6px; }
-  .group-dashboard .expense-item .grid-cols-3 > div { padding: 7px 4px; overflow-wrap: anywhere; }
-  .group-dashboard [data-settlement-row] { flex-wrap: wrap; gap: 8px; padding: 10px; }
-  .group-dashboard [data-settlement-row] > div.flex-1 { order: 2; flex-basis: calc(100% - 40px); }
-  .group-dashboard [data-settlement-row] > span { margin-left: auto; }
-  .group-dashboard [data-settlement-row] > button { margin-left: 0; }
-}
-@media (max-width: 380px) {
-  .group-dashboard { padding-inline: 10px; }
-  .group-header-actions a { gap: 5px; padding-inline: 5px; font-size: 11px; }
-  .group-title-row { gap: 9px; }
-  .group-title-row > div:first-child { width: 42px; height: 42px; border-radius: 14px; }
-  .group-stats { gap: 6px; }
-  .group-stats > .card > div:last-child { font-size: 12px; }
-}
-
-.receipt-tools { border-color: #e2e9e4; }
-.receipt-tools-copy { display: grid; gap: 3px; }
-.receipt-tools-title { color: #26382d; font-size: 13px; font-weight: 700; }
-.receipt-tools-subtitle { color: #7a8980; font-size: 12px; }
-.receipt-actions { align-items: center; }
-.receipt-actions button { min-height: 40px; justify-content: center; white-space: nowrap; }
-@media (max-width: 640px) {
-  .receipt-tools { align-items: flex-start; flex-direction: column; gap: 12px; }
-  .receipt-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
-  .receipt-actions button { width: 100%; padding-inline: 8px; font-size: 12px; }
+.animate-slide-down {
+  animation: slideDown 0.15s ease-out;
 }

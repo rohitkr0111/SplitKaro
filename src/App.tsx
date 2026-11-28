@@ -8,20 +8,23 @@ import { AddExpense } from './pages/AddExpense';
 import { AddAdvance } from './pages/AddAdvance';
 import { Receipt } from './pages/Receipt';
 import { PersonalBills } from './pages/PersonalBills';
+import { ExpenseTracker } from './pages/ExpenseTracker';
 import { AuthProvider, SignIn, useAuth } from './auth';
 
 function AuthenticatedApp() {
   const { session, loading } = useAuth();
-  if (loading) return <div className="min-h-screen bg-slate-50 grid place-items-center text-green-700 font-semibold">Loading your shared groups…</div>;
+  if (loading) return <div className="min-h-screen bg-slate-50 grid place-items-center text-emerald-700 font-semibold">Loading your shared groups…</div>;
   if (!session) return <SignIn />;
   return (
     <BrowserRouter>
       <ToastProvider>
-        <div className="min-h-screen bg-slate-50">
+        <div className="min-h-screen bg-[#F9FAFB]">
           <Navbar />
-          <main className="pb-12">
+          <main className="pb-16 sm:pb-12">
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route path="/analytics" element={<ExpenseTracker />} />
+              <Route path="/tracker" element={<ExpenseTracker />} />
               <Route path="/groups/new" element={<CreateGroup />} />
               <Route path="/groups/:id" element={<GroupDashboard />} />
               <Route path="/groups/:id/expenses/new" element={<AddExpense />} />

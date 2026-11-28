@@ -1,152 +1,235 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../store';
+import { useAuth } from '../auth';
 import { calculateBalances, formatCurrency } from '../utils';
 import { AvatarStack } from '../components/Avatar';
-import { Plus, ChevronRight, TrendingUp, TrendingDown, Minus } from 'lucide-react';
-import { format } from 'date-fns';
+import {
+  Plus,
+  ChevronRight,
+  Database,
+  BarChart3,
+  ArrowUpRight,
+  ArrowDownLeft,
+  CheckCircle2,
+} from 'lucide-react';
 
 export const Home: React.FC = () => {
   const groups = useStore((s) => s.groups);
+  const schemaError = useStore((s) => s.schemaError);
+  const { user } = useAuth();
 
   const totalGroups = groups.length;
   const totalExpenses = groups.reduce((s, g) => s + g.expenses.reduce((a, e) => a + e.amount, 0), 0);
 
+  const userIdentifier = user?.email || user?.phone || user?.user_metadata?.identifier || '';
+  const userDigits = userIdentifier.replace(/\D/g, '');
+
+  // Calculate user's overall net balance across all groups
+  let overallOwedToMe = 0;
+  let overallIOwe = 0;
+
+  for (const g of groups) {
+    const myMember = g.members.find((m) => {
+      if (m.userId && user?.id && m.userId === user.id) return true;
+      const mIdent = (m.phone || m.identifier || '').trim().toLowerCase();
+      if (mIdent && mIdent === userIdentifier.toLowerCase()) return true;
+      const mDigits = mIdent.replace(/\D/g, '');
+      if (mDigits && userDigits && mDigits.length >= 7 && mDigits === userDigits) return true;
+      return false;
+    });
+    if (!myMember) continue;
+    const balances = calculateBalances(g);
+    const myBal = balances.find((b) => b.memberId === myMember.id);
+    if (!myBal) continue;
+    if (myBal.netBalance > 0.01) {
+      overallOwedToMe += myBal.netBalance;
+    } else if (myBal.netBalance < -0.01) {
+      overallIOwe += Math.abs(myBal.netBalance);
+    }
+  }
+
+  const overallNet = overallOwedToMe - overallIOwe;
+
   return (
-    <div className="max-w-4xl mx-auto px-4 py-8">
-      {groups.length === 0 ? (
-        /* ── Empty state ── */
-        <div className="flex flex-col items-center justify-center min-h-[70vh] text-center">
-          <div className="relative mb-6">
-            <div className="w-28 h-28 bg-green-50 rounded-full flex items-center justify-center text-6xl animate-scale-in">
-              💸
-            </div>
-            <div className="absolute -bottom-1 -right-1 w-10 h-10 bg-green-600 rounded-full flex items-center justify-center shadow-lg">
-              <Plus size={20} className="text-white" strokeWidth={2.5} />
+    <div className="max-w-4xl mx-auto px-4 py-6 pb-20">
+      {/* ── Schema Alert ── */}
+      {schemaError && (
+        <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
+          <div className="flex items-start gap-2.5">
+            <Database size={16} className="text-amber-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="font-semibold mb-1">Database tables missing in Supabase</p>
+              <p className="mb-2">Run <code>supabase/schema.sql</code> in your Supabase SQL Editor to create the required tables.</p>
             </div>
           </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">Split with friends, stress-free</h1>
-          <p className="text-gray-500 max-w-xs mb-8 leading-relaxed">
-            Track expenses, record advances, and settle up after every trip or event.
-          </p>
-          <Link
-            to="/groups/new"
-            className="btn-primary flex items-center gap-2 text-base"
-          >
-            <Plus size={18} strokeWidth={2.5} /> Create Your First Group
-          </Link>
+        </div>
+      )}
 
-          <div className="mt-16 grid grid-cols-3 gap-6 w-full max-w-md text-center">
-            {[
-              { icon: '🏕️', label: 'Trips & Travel' },
-              { icon: '🍕', label: 'Dinners & Events' },
-              { icon: '🏠', label: 'Shared Living' },
-            ].map((item) => (
-              <div key={item.label} className="flex flex-col items-center gap-2">
-                <div className="text-3xl">{item.icon}</div>
-                <div className="text-xs text-gray-400 font-medium">{item.label}</div>
-              </div>
-            ))}
+      {groups.length === 0 ? (
+        /* ── Empty State ── */
+        <div className="bg-white border border-gray-200 rounded-xl p-8 sm:p-12 text-center max-w-lg mx-auto my-8">
+          <img
+            src="/icon.png"
+            alt="SplitWise"
+            className="w-14 h-14 mx-auto mb-3 object-contain"
+          />
+          <h2 className="text-lg font-bold text-gray-900 mb-1">No groups yet</h2>
+          <p className="text-xs text-gray-500 mb-6 max-w-xs mx-auto">
+            Create a group for your trip, apartment, or outing to split bills and track settlements.
+          </p>
+          <div className="flex flex-col sm:flex-row justify-center gap-2">
+            <Link
+              to="/groups/new"
+              className="btn-primary inline-flex items-center justify-center gap-1.5"
+            >
+              <Plus size={16} /> Create Group
+            </Link>
+            <Link
+              to="/analytics"
+              className="btn-secondary inline-flex items-center justify-center gap-1.5"
+            >
+              <BarChart3 size={16} /> Monthly Tracker
+            </Link>
           </div>
         </div>
       ) : (
         <>
-          {/* ── Summary bar ── */}
-          <div className="grid grid-cols-2 gap-3 mb-8">
-            <div className="card p-4">
-              <div className="text-xs text-gray-400 font-medium mb-1">Total Groups</div>
-              <div className="text-2xl font-bold text-gray-900">{totalGroups}</div>
+          {/* ── Executive Account Summary Card ── */}
+          <div className="bg-white border border-gray-200 rounded-xl p-5 mb-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
+              <div>
+                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
+                  Total Balance
+                </span>
+                {overallNet > 0.01 ? (
+                  <div className="text-2xl sm:text-3xl font-bold text-[#059669] flex items-center gap-1.5 tabular-nums">
+                    <ArrowUpRight size={24} className="stroke-[2.5]" />
+                    <span>+{formatCurrency(overallNet)}</span>
+                  </div>
+                ) : overallNet < -0.01 ? (
+                  <div className="text-2xl sm:text-3xl font-bold text-[#DC2626] flex items-center gap-1.5 tabular-nums">
+                    <ArrowDownLeft size={24} className="stroke-[2.5]" />
+                    <span>-{formatCurrency(Math.abs(overallNet))}</span>
+                  </div>
+                ) : (
+                  <div className="text-2xl sm:text-3xl font-bold text-gray-800 flex items-center gap-1.5 tabular-nums">
+                    <CheckCircle2 size={24} className="text-[#059669]" />
+                    <span>All settled up</span>
+                  </div>
+                )}
+                <div className="flex items-center gap-3 text-xs text-gray-500 mt-1">
+                  <span>
+                    Owed to you: <strong className="text-gray-700 tabular-nums">{formatCurrency(overallOwedToMe)}</strong>
+                  </span>
+                  <span>•</span>
+                  <span>
+                    You owe: <strong className="text-gray-700 tabular-nums">{formatCurrency(overallIOwe)}</strong>
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <Link
+                  to="/analytics"
+                  className="btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
+                >
+                  <BarChart3 size={14} />
+                  <span>Monthly Report</span>
+                </Link>
+                <Link
+                  to="/groups/new"
+                  className="btn-primary text-xs py-2 px-3 inline-flex items-center gap-1.5"
+                >
+                  <Plus size={14} strokeWidth={2.5} />
+                  <span>New Group</span>
+                </Link>
+              </div>
             </div>
-            <div className="card p-4">
-              <div className="text-xs text-gray-400 font-medium mb-1">Total Spent</div>
-              <div className="text-2xl font-bold text-green-600">{formatCurrency(totalExpenses)}</div>
+
+            {/* Micro overview bar */}
+            <div className="flex items-center justify-between pt-3 text-xs text-gray-500 font-medium">
+              <span>{totalGroups} {totalGroups === 1 ? 'active group' : 'active groups'}</span>
+              <span>Total shared expenditure: <strong className="text-gray-800 tabular-nums">{formatCurrency(totalExpenses)}</strong></span>
             </div>
           </div>
 
-          {/* ── Group list ── */}
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold text-gray-900">Your Groups</h2>
-            <Link
-              to="/groups/new"
-              className="flex items-center gap-1 text-sm font-semibold text-green-600 hover:text-green-700"
-            >
-              <Plus size={16} /> New
-            </Link>
+          {/* ── Groups Ledger Table ── */}
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
+              Your Groups
+            </h2>
           </div>
 
-          <div className="space-y-3">
+          <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100 overflow-hidden shadow-sm">
             {[...groups].reverse().map((group) => {
               const balances = calculateBalances(group);
               const totalExp = group.expenses.reduce((s, e) => s + e.amount, 0);
-              const settledCount = (group.settledPairs ?? []).length;
 
-              // My net — use the group-level aggregate
-              const totalOwed = balances.filter((b) => b.netBalance > 0.01).reduce((s, b) => s + b.netBalance, 0);
-              const totalOwe = balances.filter((b) => b.netBalance < -0.01).reduce((s, b) => s + Math.abs(b.netBalance), 0);
+              const myMember = group.members.find((m) => {
+                if (m.userId && user?.id && m.userId === user.id) return true;
+                const mIdent = (m.phone || m.identifier || '').trim().toLowerCase();
+                if (mIdent && mIdent === userIdentifier.toLowerCase()) return true;
+                const mDigits = mIdent.replace(/\D/g, '');
+                if (mDigits && userDigits && mDigits.length >= 7 && mDigits === userDigits) return true;
+                return false;
+              });
+
+              const myBal = myMember ? balances.find((b) => b.memberId === myMember.id) : null;
+              const net = myBal?.netBalance ?? 0;
 
               return (
                 <Link
                   key={group.id}
                   to={`/groups/${group.id}`}
-                  className="card card-interactive p-4 flex items-center gap-4 block"
+                  className="p-4 flex items-center gap-3.5 hover:bg-gray-50/80 transition-colors group"
                 >
-                  {/* Emoji */}
-                  <div className="w-12 h-12 rounded-2xl bg-slate-50 flex items-center justify-center text-2xl shrink-0 border border-slate-100">
+                  {/* Group icon tile */}
+                  <div className="w-10 h-10 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-center text-xl shrink-0">
                     {group.emoji}
                   </div>
 
-                  {/* Info */}
+                  {/* Group info */}
                   <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-gray-900 truncate">{group.name}</div>
-                    <div className="flex items-center gap-2 mt-1">
-                      <AvatarStack members={group.members} max={4} />
-                      <span className="text-xs text-gray-400">
-                        {group.members.length} members · {format(new Date(group.createdAt), 'dd MMM')}
-                      </span>
+                    <div className="font-semibold text-sm text-gray-900 truncate group-hover:text-[#1CC29F] transition-colors">
+                      {group.name}
                     </div>
-
-                    {/* Expense total bar */}
-                    {totalExp > 0 && (
-                      <div className="mt-2 flex items-center gap-2">
-                        <div className="flex-1 h-1 bg-slate-100 rounded-full overflow-hidden">
-                          <div
-                            className="h-full bg-green-500 rounded-full balance-bar-fill"
-                            style={{ width: `${Math.min(100, (settledCount / Math.max(1, balances.length)) * 100)}%` }}
-                          />
-                        </div>
-                        <span className="text-xs text-gray-400 shrink-0">{formatCurrency(totalExp)}</span>
-                      </div>
-                    )}
+                    <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
+                      <AvatarStack members={group.members} max={3} />
+                      <span>{group.members.length} members</span>
+                      <span>•</span>
+                      <span>Total {formatCurrency(totalExp)}</span>
+                    </div>
                   </div>
 
-                  {/* Right side balance */}
-                  <div className="shrink-0 text-right">
-                    {totalOwed > 0.01 ? (
-                      <div className="flex flex-col items-end">
-                        <div className="flex items-center gap-1 text-green-600">
-                          <TrendingUp size={12} />
-                          <span className="text-xs font-semibold">{formatCurrency(totalOwed)}</span>
-                        </div>
-                        <span className="text-[10px] text-gray-400">owed back</span>
+                  {/* Balance on right */}
+                  <div className="text-right shrink-0">
+                    {net > 0.01 ? (
+                      <div>
+                        <span className="text-[10px] text-gray-400 block font-medium uppercase tracking-tight">
+                          you are owed
+                        </span>
+                        <span className="text-sm font-bold text-[#059669] tabular-nums">
+                          +{formatCurrency(net)}
+                        </span>
                       </div>
-                    ) : totalOwe > 0.01 ? (
-                      <div className="flex flex-col items-end">
-                        <div className="flex items-center gap-1 text-red-500">
-                          <TrendingDown size={12} />
-                          <span className="text-xs font-semibold">{formatCurrency(totalOwe)}</span>
-                        </div>
-                        <span className="text-[10px] text-gray-400">you owe</span>
+                    ) : net < -0.01 ? (
+                      <div>
+                        <span className="text-[10px] text-gray-400 block font-medium uppercase tracking-tight">
+                          you owe
+                        </span>
+                        <span className="text-sm font-bold text-[#DC2626] tabular-nums">
+                          -{formatCurrency(Math.abs(net))}
+                        </span>
                       </div>
                     ) : (
-                      <div className="flex flex-col items-end">
-                        <div className="flex items-center gap-1 text-gray-400">
-                          <Minus size={12} />
-                          <span className="text-xs font-medium">settled</span>
-                        </div>
+                      <div>
+                        <span className="text-xs text-gray-400 font-medium">settled</span>
                       </div>
                     )}
-                    <ChevronRight size={16} className="text-gray-300 mt-1 ml-auto" />
                   </div>
+
+                  <ChevronRight size={16} className="text-gray-300 group-hover:text-gray-500 transition-colors" />
                 </Link>
               );
             })}

@@ -2,14 +2,16 @@ export interface Member {
   id: string;
   name: string;
   color: string;
-  /** E.164 mobile number is the identity used to give a person access to this group. */
+  /** Mobile number or Email address used to give a person access to this group. */
   phone?: string;
+  identifier?: string;
   userId?: string | null;
 }
 
 export interface MemberDraft {
   name: string;
-  phone: string;
+  phone?: string;
+  identifier?: string;
 }
 
 export interface Expense {
