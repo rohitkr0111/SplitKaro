@@ -24,15 +24,17 @@ export const AddAdvance: React.FC = () => {
 
   if (!group) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const amt = parseFloat(amount);
     if (!amt || amt <= 0) return setError('Enter a valid amount');
     if (!paidBy) return setError('Select who paid');
 
-    addAdvance(group.id, { paidBy, amount: amt, note: note.trim() || 'Advance payment', date: new Date(date).toISOString() });
-    showToast('Advance payment recorded ✓');
-    navigate(`/groups/${group.id}`);
+    try {
+      await addAdvance(group.id, { paidBy, amount: amt, note: note.trim() || 'Advance payment', date: new Date(date).toISOString() });
+      showToast('Advance payment recorded ✓');
+      navigate(`/groups/${group.id}`);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not record advance'); }
   };
 
   return (

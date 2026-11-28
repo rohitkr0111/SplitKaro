@@ -1,10 +1,12 @@
 import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { Home, Plus } from 'lucide-react';
+import { useAuth } from '../auth';
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
   const isHome = location.pathname === '/';
+  const { session, signOut } = useAuth();
 
   return (
     <nav className="bg-white/90 backdrop-blur-md border-b border-slate-100 sticky top-0 z-50"
@@ -38,6 +40,9 @@ export const Navbar: React.FC = () => {
             <Plus size={15} strokeWidth={2.5} />
             New Group
           </Link>
+          <button onClick={() => void signOut()} title={`Sign out ${session?.user.phone ?? ''}`} className="hidden sm:block text-xs font-semibold text-gray-400 hover:text-red-500 px-2">
+            Sign out
+          </button>
         </div>
       </div>
     </nav>

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useStore } from '../store';
 import { useToast } from '../components/Toast';
+import { useAuth } from '../auth';
 import { Plus, X, ArrowLeft, ChevronRight, Users } from 'lucide-react';
 
 const GROUP_EMOJIS = ['✈️','🏖️','🏔️','🎉','🍕','🏕️','🎭','🚀','💼','🎓','🏠','🎸','⚽','🎮','🛍️','🌍'];
@@ -10,27 +11,28 @@ export const CreateGroup: React.FC = () => {
   const navigate = useNavigate();
   const createGroup = useStore((s) => s.createGroup);
   const { showToast } = useToast();
+  const { session } = useAuth();
 
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [emoji, setEmoji] = useState('✈️');
-  const [members, setMembers] = useState(['', '']);
+  const [members, setMembers] = useState([{ name: '', phone: session?.user.phone ?? '' }, { name: '', phone: '' }]);
   const [error, setError] = useState('');
 
-  const addMember = () => setMembers([...members, '']);
+  const addMember = () => setMembers([...members, { name: '', phone: '' }]);
   const removeMember = (i: number) => { if (members.length > 2) setMembers(members.filter((_, idx) => idx !== i)); };
-  const updateMember = (i: number, val: string) => { const n = [...members]; n[i] = val; setMembers(n); };
+  const updateMember = (i: number, field: 'name' | 'phone', value: string) => { const next = [...members]; next[i] = { ...next[i], [field]: value }; setMembers(next); };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return setError('Group name is required');
-    const valid = members.map((m) => m.trim()).filter(Boolean);
+    const valid = members.map((m) => ({ name: m.name.trim(), phone: m.phone.trim().replace(/[\s()-]/g, '') })).filter((m) => m.name || m.phone);
     if (valid.length < 2) return setError('Add at least 2 members');
-    const uniq = new Set(valid.map((m) => m.toLowerCase()));
-    if (uniq.size !== valid.length) return setError('Member names must be unique');
-    const gid = createGroup(name.trim(), description.trim(), emoji, valid);
-    showToast(`${emoji} ${name.trim()} created! 🎉`);
-    navigate(`/groups/${gid}`);
+    if (valid.some((m) => !m.name || !/^\+[1-9]\d{7,14}$/.test(m.phone))) return setError('Every member needs a name and mobile number with country code');
+    if (!valid.some((m) => m.phone === session?.user.phone)) return setError('Include your signed-in mobile number so you can access this group');
+    if (new Set(valid.map((m) => m.phone)).size !== valid.length) return setError('Member mobile numbers must be unique');
+    try { const gid = await createGroup(name.trim(), description.trim(), emoji, valid); showToast(`${emoji} ${name.trim()} created! 🎉`); navigate(`/groups/${gid}`); }
+    catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not create group'); }
   };
 
   return (
@@ -103,14 +105,13 @@ export const CreateGroup: React.FC = () => {
                   style={{ background: `hsl(${(i * 36) % 360},65%,55%)` }}>
                   {i + 1}
                 </div>
-                <input
-                  type="text"
-                  value={m}
-                  onChange={(e) => updateMember(i, e.target.value)}
+                <div className="flex-1 grid sm:grid-cols-2 gap-2">
+                <input type="text" value={m.name} onChange={(e) => updateMember(i, 'name', e.target.value)}
                   onKeyDown={(e) => e.key === 'Enter' && i === members.length - 1 && addMember()}
                   placeholder={`Member ${i + 1} name`}
-                  className="flex-1 px-4 py-2.5 rounded-xl border border-gray-200 focus:border-green-400 text-sm text-gray-900 placeholder-gray-300"
-                />
+                  className="px-4 py-2.5 rounded-xl border border-gray-200 focus:border-green-400 text-sm text-gray-900 placeholder-gray-300" />
+                <input type="tel" value={m.phone} onChange={(e) => updateMember(i, 'phone', e.target.value)} placeholder="+919876543210" className="px-4 py-2.5 rounded-xl border border-gray-200 focus:border-green-400 text-sm text-gray-900 placeholder-gray-300" />
+                </div>
                 {members.length > 2 && (
                   <button type="button" onClick={() => removeMember(i)}
                     className="p-1.5 text-gray-300 hover:text-red-400 rounded-xl hover:bg-red-50 transition-colors">
@@ -121,7 +122,7 @@ export const CreateGroup: React.FC = () => {
             ))}
           </div>
 
-          <p className="text-xs text-gray-400 mt-3">💡 Press Enter to quickly add more members</p>
+          <p className="text-xs text-gray-400 mt-3">💡 Use the mobile number each person will use to sign in, including the country code.</p>
         </div>
 
         {error && (

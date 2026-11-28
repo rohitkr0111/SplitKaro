@@ -38,7 +38,7 @@ export const AddExpense: React.FC = () => {
   const toggleSplit = (mid: string) =>
     setSplitAmong((p) => p.includes(mid) ? p.filter((x) => x !== mid) : [...p, mid]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim()) return setError('Please enter a title');
     const amt = parseFloat(amount);
@@ -46,9 +46,11 @@ export const AddExpense: React.FC = () => {
     if (!paidBy) return setError('Select who paid');
     if (splitAmong.length === 0) return setError('Select at least one person');
 
-    addExpense(group.id, { title: title.trim(), amount: amt, paidBy, splitAmong, category, date: new Date(date).toISOString(), note: note.trim() || undefined });
-    showToast(`"${title.trim()}" added ✓`);
-    navigate(`/groups/${group.id}`);
+    try {
+      await addExpense(group.id, { title: title.trim(), amount: amt, paidBy, splitAmong, category, date: new Date(date).toISOString(), note: note.trim() || undefined });
+      showToast(`"${title.trim()}" added ✓`);
+      navigate(`/groups/${group.id}`);
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not add expense'); }
   };
 
   return (

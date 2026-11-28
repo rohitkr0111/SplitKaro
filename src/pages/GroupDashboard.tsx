@@ -34,15 +34,17 @@ const EditExpenseModal: React.FC<{
   const toggle = (id: string) =>
     setSplitAmong((prev) => prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]);
 
-  const save = () => {
+  const save = async () => {
     const amt = parseFloat(amount);
     if (!title.trim() || !amt || splitAmong.length === 0) return;
-    updateExpense(groupId, expense.id, {
+    try {
+      await updateExpense(groupId, expense.id, {
       title: title.trim(), amount: amt, paidBy, splitAmong, category,
       note: note.trim() || undefined,
-    });
-    showToast('Expense updated ✓');
-    onClose();
+      });
+      showToast('Expense updated ✓');
+      onClose();
+    } catch (cause) { showToast(cause instanceof Error ? cause.message : 'Could not update expense', 'error'); }
   };
 
   return (
@@ -141,6 +143,7 @@ export const GroupDashboard: React.FC = () => {
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showAddMember, setShowAddMember] = useState(false);
   const [newMemberName, setNewMemberName] = useState('');
+  const [newMemberPhone, setNewMemberPhone] = useState('');
   const [memberError, setMemberError] = useState('');
   const [search, setSearch] = useState('');
   const [filterCategory, setFilterCategory] = useState<ExpenseCategory | 'all'>('all');
@@ -180,42 +183,43 @@ export const GroupDashboard: React.FC = () => {
     })
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
-  const handleAddMember = () => {
+  const handleAddMember = async () => {
     const name = newMemberName.trim();
-    if (!name) return setMemberError('Enter a name');
+    const phone = newMemberPhone.trim().replace(/[\s()-]/g, '');
+    if (!name || !/^\+[1-9]\d{7,14}$/.test(phone)) return setMemberError('Enter a name and mobile number with country code');
     if (group.members.some((m) => m.name.toLowerCase() === name.toLowerCase()))
       return setMemberError('Already exists');
-    addMember(group.id, name);
-    setNewMemberName('');
-    setMemberError('');
-    setShowAddMember(false);
-    showToast(`${name} added to the group 🎉`);
+    try {
+      await addMember(group.id, { name, phone });
+      setNewMemberName(''); setNewMemberPhone(''); setMemberError(''); setShowAddMember(false);
+      showToast(`${name} added to the group 🎉`);
+    } catch (cause) { setMemberError(cause instanceof Error ? cause.message : 'Could not add member'); }
   };
 
-  const handleDeleteExpense = (expId: string, title: string) => {
-    deleteExpense(group.id, expId);
-    showToast(`"${title}" deleted`, 'error');
+  const handleDeleteExpense = async (expId: string, title: string) => {
+    try { await deleteExpense(group.id, expId); showToast(`"${title}" deleted`, 'error'); }
+    catch (cause) { showToast(cause instanceof Error ? cause.message : 'Could not delete expense', 'error'); }
   };
 
-  const handleDeleteAdvance = (advId: string) => {
-    deleteAdvance(group.id, advId);
-    showToast('Advance payment removed', 'error');
+  const handleDeleteAdvance = async (advId: string) => {
+    try { await deleteAdvance(group.id, advId); showToast('Advance payment removed', 'error'); }
+    catch (cause) { showToast(cause instanceof Error ? cause.message : 'Could not delete advance', 'error'); }
   };
 
-  const handleToggleSettled = (key: string, fromName: string, toName: string) => {
-    toggleSettledPair(group.id, key);
+  const handleToggleSettled = async (key: string, fromName: string, toName: string) => {
+    try { await toggleSettledPair(group.id, key);
     const isNowSettled = !settledPairs.includes(key);
     showToast(
       isNowSettled
         ? `✓ ${fromName} → ${toName} marked as settled`
         : `Unmarked settlement`,
-      isNowSettled ? 'success' : 'info'
-    );
+      isNowSettled ? 'success' : 'info');
+    } catch (cause) { showToast(cause instanceof Error ? cause.message : 'Could not update settlement', 'error'); }
   };
 
-  const handleDeleteGroup = () => {
-    deleteGroup(group.id);
-    navigate('/');
+  const handleDeleteGroup = async () => {
+    try { await deleteGroup(group.id); navigate('/'); }
+    catch (cause) { showToast(cause instanceof Error ? cause.message : 'Could not delete group', 'error'); }
   };
 
   const maxBalance = Math.max(...balances.map((b) => Math.abs(b.netBalance)), 1);
@@ -283,7 +287,7 @@ export const GroupDashboard: React.FC = () => {
             <span className="text-sm font-semibold text-gray-700">Members ({group.members.length})</span>
           </div>
           <button
-            onClick={() => { setShowAddMember((v) => !v); setMemberError(''); setNewMemberName(''); }}
+            onClick={() => { setShowAddMember((v) => !v); setMemberError(''); setNewMemberName(''); setNewMemberPhone(''); }}
             className={`flex items-center gap-1 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors ${
               showAddMember ? 'bg-gray-100 text-gray-500' : 'bg-green-50 text-green-700 hover:bg-green-100'
             }`}>
@@ -294,7 +298,7 @@ export const GroupDashboard: React.FC = () => {
         {/* Add member form */}
         {showAddMember && (
           <div className="mb-3 animate-slide-up">
-            <div className="flex gap-2">
+            <div className="flex gap-2 flex-wrap">
               <input
                 ref={addMemberRef}
                 type="text"
@@ -304,6 +308,7 @@ export const GroupDashboard: React.FC = () => {
                 placeholder="Member name…"
                 className={`flex-1 px-3 py-2 rounded-xl border text-sm ${memberError ? 'border-red-300' : 'border-gray-200 focus:border-green-400'}`}
               />
+              <input type="tel" value={newMemberPhone} onChange={(e) => { setNewMemberPhone(e.target.value); setMemberError(''); }} onKeyDown={(e) => e.key === 'Enter' && handleAddMember()} placeholder="Mobile number, e.g. +919876543210" className={`flex-1 px-3 py-2 rounded-xl border text-sm ${memberError ? 'border-red-300' : 'border-gray-200 focus:border-green-400'}`} />
               <button onClick={handleAddMember}
                 className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
                 <Check size={14} /> Add
@@ -332,7 +337,7 @@ export const GroupDashboard: React.FC = () => {
                 )}
                 {!isUsed && (
                   <button
-                    onClick={() => { removeMember(group.id, m.id); showToast(`${m.name} removed`,'info'); }}
+                    onClick={() => { void removeMember(group.id, m.id).then(() => showToast(`${m.name} removed`, 'info')).catch((cause: unknown) => showToast(cause instanceof Error ? cause.message : 'Could not remove member', 'error')); }}
                     className="ml-0.5 text-gray-300 hover:text-red-400 transition-colors opacity-0 group-hover/chip:opacity-100">
                     <X size={12} />
                   </button>

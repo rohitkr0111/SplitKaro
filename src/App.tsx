@@ -8,8 +8,12 @@ import { AddExpense } from './pages/AddExpense';
 import { AddAdvance } from './pages/AddAdvance';
 import { Receipt } from './pages/Receipt';
 import { PersonalBills } from './pages/PersonalBills';
+import { AuthProvider, SignIn, useAuth } from './auth';
 
-function App() {
+function AuthenticatedApp() {
+  const { session, loading } = useAuth();
+  if (loading) return <div className="min-h-screen bg-slate-50 grid place-items-center text-green-700 font-semibold">Loading your shared groups…</div>;
+  if (!session) return <SignIn />;
   return (
     <BrowserRouter>
       <ToastProvider>
@@ -30,6 +34,10 @@ function App() {
       </ToastProvider>
     </BrowserRouter>
   );
+}
+
+function App() {
+  return <AuthProvider><AuthenticatedApp /></AuthProvider>;
 }
 
 export default App;
