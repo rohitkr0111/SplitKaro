@@ -5,6 +5,8 @@ import { calculateBalances, calculateSettlements, formatCurrency, CATEGORY_ICONS
 import { Avatar } from '../components/Avatar';
 import { ArrowLeft, Printer, ArrowRight, CheckCircle, XCircle, Copy, Share2, Check, FileDown } from 'lucide-react';
 import { format } from 'date-fns';
+import { Capacitor } from '@capacitor/core';
+import { Share } from '@capacitor/share';
 
 export const Receipt: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -114,6 +116,18 @@ export const Receipt: React.FC = () => {
   };
 
   const handleNativeShare = async () => {
+    if (Capacitor.isNativePlatform()) {
+      try {
+        await Share.share({
+          title: `${group.emoji} ${group.name} — SplitKaro Receipt`,
+          text: getTextReceipt(),
+          dialogTitle: 'Share receipt',
+        });
+      } catch {
+        // Android's share sheet can be dismissed by the user.
+      }
+      return;
+    }
     if (!navigator.share) {
       handleCopy();
       return;

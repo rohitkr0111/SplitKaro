@@ -13,7 +13,7 @@ export const Navbar: React.FC = () => {
   return (
     <>
       {/* ── Desktop & Tablet Header ── */}
-      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
+      <header className="safe-top bg-white border-b border-gray-200 sticky top-0 z-40">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
           {/* Logo & Desktop Nav Links */}
           <div className="flex items-center gap-8">
@@ -92,7 +92,7 @@ export const Navbar: React.FC = () => {
       </header>
 
       {/* ── Mobile Native Bottom Bar ── */}
-      <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 px-6 py-2 flex items-center justify-around">
+      <nav className="safe-bottom sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-gray-200 px-6 pt-2 flex items-center justify-around">
         <Link
           to="/"
           className={`flex flex-col items-center gap-1 py-1 transition-colors ${

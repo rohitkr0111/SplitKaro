@@ -1,286 +1,346 @@
-<div align="center">
+# SplitKaro
 
-<h1>💸 SplitKaro</h1>
+SplitKaro is a mobile-first expense sharing app for trips, events, flats, and
+friend groups. It records shared expenses and advance payments, calculates fair
+balances, minimizes the number of settlement transactions, and produces a
+shareable receipt.
 
-<p><strong>Split trip & event expenses with friends — fairly, clearly, instantly.</strong></p>
+The Android app is built with Capacitor around the existing React application.
+The web and Android builds share the same UI, business rules, Supabase APIs,
+Postgres database, Row Level Security policies, Realtime synchronization, and
+receipt generation code.
 
-[![Netlify Status](https://api.netlify.com/api/v1/badges/YOUR_BADGE_ID/deploy-status)](https://app.netlify.com)
-![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
-![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
-![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
-![License: MIT](https://img.shields.io/badge/License-MIT-green)
+> **Release status:** the Android project and build workflow are included, but
+> this repository is not automatically Play-ready. Before submission, update
+> the Android target API to the current Play requirement, add account deletion
+> and a public privacy policy, configure production Supabase credentials, sign
+> the release, and complete Play Console declarations. See [Play Store release
+> gates](#play-store-release-gates).
 
-</div>
+## Features
 
----
+- Create groups for trips, events, homes, or any shared activity.
+- Add members by email address or phone number.
+- Record expenses with category, payer, date, note, and custom participants.
+- Record advance payments made before or during an event.
+- Calculate each member's paid amount, share, and net balance.
+- Generate minimum-transaction settlement instructions.
+- Mark settlement pairs as completed.
+- View personal bills and monthly expense analytics.
+- Generate a detailed PDF receipt and printable receipt view.
+- Copy receipts, share through the Android share sheet, or open WhatsApp.
+- Sign in across devices with Supabase Auth.
+- Sync groups, members, expenses, advances, and settlements in real time.
+- Enforce private group membership with Supabase Row Level Security.
+- Support Android back navigation, status-bar styling, splash handling, and
+  safe-area layout.
 
-## ✨ Features
+## Technology
 
-| Feature | Description |
-|---------|-------------|
-| 🏕️ **Groups** | Create groups for any trip or event, pick an emoji icon, add members |
-| 💰 **Advance Payments** | Record money someone paid upfront before the trip starts |
-| 🧾 **Expenses** | Log expenses with category, payer, and custom split |
-| 📊 **Smart Balances** | Automatically calculates who owes whom |
-| 🔁 **Minimum Settlements** | Greedy algorithm minimizes the number of transactions to settle up |
-| 📋 **Receipt** | Full printable receipt with per-member breakdown |
-| 📤 **Share via WhatsApp** | Send the receipt directly to your group chat |
-| 📱 **Native Share** | Use your device's share sheet (SMS, Telegram, Email…) |
-| ☁️ **Shared cloud groups** | Sign in from any device and see expense changes live |
-| 🔒 **Private membership** | A group is only visible to its invited members (by email or phone) |
+| Layer | Technology |
+| --- | --- |
+| UI | React 19, TypeScript 7, Tailwind CSS 4, Lucide React |
+| Web build | Vite 8 |
+| Mobile runtime | Capacitor 7, Android Gradle project |
+| State | Zustand 5 |
+| Routing | React Router 7 |
+| Backend | Supabase Auth, Postgres, Realtime, and RLS |
+| Documents | jsPDF and html2canvas |
+| Utilities | date-fns and uuid |
 
----
+## Project structure
 
-## 🚀 Live Demo
-
-
-
-## 🖥️ Tech Stack
-
-- **[React 18](https://react.dev/)** — UI library
-- **[TypeScript](https://www.typescriptlang.org/)** — Type safety
-- **[Vite 8](https://vitejs.dev/)** — Lightning-fast build tool
-- **[Tailwind CSS v4](https://tailwindcss.com/)** — Utility-first styling
-- **[Zustand](https://zustand-demo.pmnd.rs/)** — Client-side state management
-- **[Supabase](https://supabase.com/)** — authentication, Postgres data store, row-level security, and realtime sync
-- **[React Router v6](https://reactrouter.com/)** — Client-side routing
-- **[Lucide React](https://lucide.dev/)** — Icons
-- **[date-fns](https://date-fns.org/)** — Date formatting
-
----
-
-## 📁 Project Structure
-
-```
+```text
 SplitKaro/
-├── public/
-│   └── _redirects              # Netlify SPA routing fix
+├── android/                 # Generated Capacitor Android project
+├── public/                  # App icons and static web assets
 ├── src/
-│   ├── components/
-│   │   ├── Avatar.tsx          # Member avatar with colour + initials
-│   │   └── Navbar.tsx          # Top navigation bar
-│   ├── pages/
-│   │   ├── Home.tsx            # Groups list / landing page
-│   │   ├── CreateGroup.tsx     # Create a new group
-│   │   ├── GroupDashboard.tsx  # Group detail — expenses, advances, balances tabs
-│   │   ├── AddExpense.tsx      # Log an expense
-│   │   ├── AddAdvance.tsx      # Record an advance payment
-│   │   └── Receipt.tsx         # Printable + shareable receipt
-│   ├── App.tsx                 # Route definitions
-│   ├── store.ts                # Shared Supabase-backed state store
-│   ├── types.ts                # TypeScript data models
-│   └── utils.ts                # Balance calc, settlement algo, text receipt generator
-├── netlify.toml                # Netlify build & redirect config
-└── vite.config.ts              # Vite + Tailwind plugin config
+│   ├── components/          # Navigation, avatars, and toast UI
+│   ├── lib/                 # Supabase client, auth helpers, native runtime
+│   ├── pages/                # Groups, expenses, analytics, receipts, auth
+│   ├── App.tsx               # Authenticated routes and app shell
+│   ├── auth.tsx              # Supabase session and sign-in flows
+│   ├── store.ts              # Supabase-backed Zustand store
+│   ├── types.ts              # Domain models
+│   └── utils.ts              # Balances, settlements, formatting, receipts
+├── supabase/
+│   ├── schema.sql            # Initial schema, RLS policies, Realtime setup
+│   └── migrations/           # Existing database migrations
+├── capacitor.config.json    # Android application ID and plugin settings
+├── ANDROID_RELEASE.md       # Short Android build runbook
+└── package.json              # Web and Android scripts
 ```
 
----
+## Prerequisites
 
-## 🧮 How the Settlement Algorithm Works
+### Web development
 
-SplitKaro uses a **greedy minimum-transaction algorithm**:
+- Node.js 20 or newer
+- npm 10 or newer
+- A Supabase project
 
-1. Calculate each member's **net balance** = `total paid in` − `share of expenses`
-   - Positive → they are **owed** money
-   - Negative → they **owe** money
-2. Sort creditors (positive) and debtors (negative) by amount
-3. Greedily match the largest debtor → largest creditor, record a payment, repeat
-4. This minimises the total number of individual transactions needed
+### Android development
 
-**Example:**
-```
-Rahul paid ₹6,000  share ₹2,000  →  net +₹4,000  (gets back)
-Priya paid ₹0      share ₹2,000  →  net −₹2,000  (owes)
-Amit  paid ₹0      share ₹2,000  →  net −₹2,000  (owes)
+- Android Studio
+- Android SDK Platform 36 for current Play submissions
+- Android SDK Build-Tools matching the installed SDK
+- JDK 21
+- A physical Android device or emulator for testing
+- A permanent Play upload keystore stored outside the repository
 
-Settlements (only 2 transactions needed):
-  Priya → Rahul : ₹2,000
-  Amit  → Rahul : ₹2,000
-```
+The generated project currently records `compileSdkVersion` and
+`targetSdkVersion` as 35 in `android/variables.gradle`. For a new app or app
+update submitted after August 31, 2026, change both to API 36 or later and
+verify the Android Gradle Plugin and Capacitor versions support it. See
+[Google's target API requirement](https://developer.android.com/google/play/requirements/target-sdk).
 
----
+## Configure Supabase
 
-## 🛠️ Local Development
+1. Create a Supabase project.
+2. Open **SQL Editor** in the Supabase dashboard.
+3. Run the complete [supabase/schema.sql](supabase/schema.sql) script.
+4. If upgrading an older database, run the required scripts in
+   [supabase/migrations/](supabase/migrations/).
+5. Enable the authentication providers required by the product.
+6. Confirm that Realtime is enabled for the groups, members, expenses,
+   advances, and settlements tables.
+7. Copy the project URL and **anon public** key. Never put the Supabase
+   `service_role` key in this project or in an Android build.
 
-### Prerequisites
-- Node.js ≥ 18
-- npm ≥ 9
-
-### Setup
-
-```bash
-# Clone the repo
-git clone https://github.com/YOUR_USERNAME/splitkaro.git
-cd splitkaro
-
-# Install dependencies
-npm install
-
-# Copy .env.example to .env.local and add your Supabase project values
-
-# Start the dev server
-npm run dev
-```
-
-Open [http://localhost:5173](http://localhost:5173) in your browser.
-
-## ☁️ Enable shared, multi-device groups
-
-Complete this once as the app administrator. It creates a private cloud database, so each member can sign in on their own phone or computer and see updates immediately.
-
-### 1. Create the Supabase project
-
-1. Create a project at [Supabase](https://supabase.com/dashboard).
-2. Wait for the database to finish provisioning.
-3. In **Project Settings → API**, copy the **Project URL** and the **anon public** key. Do not use or expose the `service_role` key in this app.
-
-### 2. Create the database and its access rules
-
-1. In the Supabase dashboard, open **SQL Editor → New query**.
-2. Copy the complete contents of [`supabase/schema.sql`](supabase/schema.sql) into the query editor.
-3. Click **Run** and confirm that it succeeds.
-
-This creates the groups, members, expenses, advances, and settlement tables. It also enables row-level security: only people listed in a group can read or change that group’s financial data.
-
-### 3. Configure authentication (No Twilio or SMS provider needed)
-
-1. In Supabase, open **Authentication → Providers → Email** and ensure Email is enabled.
-2. (Recommended) Turn off **Confirm email** in **Authentication → Providers → Email** so users can sign in immediately after creating an account without waiting for email verification links.
-3. Save the settings. **No Twilio, SMTP, or SMS provider setup is required.**
-
-Users can create an account with their **Full Name**, **Email or Phone number** (e.g. `user@example.com` or `9876543210` / `+919876543210`), and **Password**. Later, they can sign in anytime using their chosen Email or Phone and Password.
-
-> **Upgrading from the previous schema?**  
-> If you already ran an earlier schema, run [`supabase/migrations/20261128_email_or_phone_auth.sql`](supabase/migrations/20261128_email_or_phone_auth.sql) in the Supabase SQL Editor to allow email or phone identifiers for group members.
-
-### 4. Add the environment variables
-
-For local development, create a `.env.local` file beside `package.json` with these values:
+Create a local `.env` or `.env.local` beside `package.json`:
 
 ```env
 VITE_SUPABASE_URL=https://YOUR_PROJECT_REF.supabase.co
-VITE_SUPABASE_ANON_KEY=YOUR_ANON_PUBLIC_KEY
+VITE_SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_PUBLIC_KEY
 ```
 
-For Netlify, open **Site configuration → Environment variables** and add the same two variables. Then trigger a new deployment. These are public browser configuration values; do not add a database password or Supabase `service_role` key.
+These values are embedded into the client build. They are intended to be
+public browser configuration values; database protection must come from the
+Supabase RLS policies, not from hiding the anon key.
 
-### 5. Verify the setup
+## Install, run, and build the web app
 
-1. Open the deployed app in a private/incognito browser window.
-2. Create an account and sign in.
-3. Create a group. Your current signed-in name and email/phone will automatically be pre-filled as the first member.
-4. Add an expense, then open the app on a second browser or device and sign in with an invited email/phone and password.
-5. Confirm that the group and the new expense appear without a refresh.
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
 
-### How members join a group
+Open `http://127.0.0.1:5173` and verify sign-in and the Supabase connection.
 
-When creating a group or adding a member, enter the email address or mobile number that person will use to sign in. Tell them to open the deployed app and sign up or sign in with that exact email or mobile number. The app then automatically links their account to the group and enables live sync.
+Production web build:
 
-| Who | Permissions |
+```powershell
+npm.cmd run build
+npm.cmd run preview
+```
+
+Available scripts:
+
+| Script | Purpose |
 | --- | --- |
-| Group owner | Rename or delete the group; add or remove members; manage expenses, advances, and settlements |
-| Group member | View the group; add, edit, or delete expenses, advances, and settlement statuses |
+| `npm run dev` | Start Vite development server |
+| `npm run build` | Type-check and create `dist/` |
+| `npm run preview` | Serve the production build locally |
+| `npm run lint` | Run oxlint |
+| `npm run android:sync` | Build web assets and sync Capacitor |
+| `npm run android:debug` | Build web assets and copy them to Android |
+| `npm run android:open` | Open the project in Android Studio |
+| `npm run android:run` | Run on a configured Android device/emulator |
+| `npm run android:release` | Build release AAB and APK after signing is configured |
 
-### Troubleshooting
+## Android development
 
-- **“Cloud sync needs configuration”** — one or both `VITE_SUPABASE_*` variables are missing, misspelled, or the site was not redeployed after adding them.
-- **An invited person cannot see the group** — make sure they signed in with the same email address or mobile number entered for them in the group.
-- **“Invalid login credentials”** — double-check the email/phone and password entered. If signing up for the first time, switch to the "Create Account" tab.
-- **Updates do not appear live** — ensure the complete schema script ran successfully; it enables the Supabase Realtime publication.
+Build and sync the web bundle:
 
-### Build for Production
-
-```bash
-npm run build
-# Output is written to the dist/ folder
+```powershell
+npm.cmd run android:sync
 ```
 
----
+Open Android Studio:
 
-## ☁️ Deploy to Netlify
-
-### Option 1 — Drag & Drop (fastest, no account setup)
-
-1. Build the project: `npm run build`
-2. Go to **[app.netlify.com](https://app.netlify.com)** → **Add new site** → **Deploy manually**
-3. Drag and drop the `dist/` folder onto the page
-4. 🎉 Your site is live instantly!
-
----
-
-### Option 2 — Git Integration (recommended — auto-deploys on every push)
-
-**Step 1 — Push to GitHub:**
-```bash
-git init
-git add .
-git commit -m "Initial commit 🚀"
-git remote add origin https://github.com/YOUR_USERNAME/splitkaro.git
-git push -u origin main
+```powershell
+npm.cmd run android:open
 ```
 
-**Step 2 — Connect to Netlify:**
-1. Go to **[app.netlify.com](https://app.netlify.com)** → **Add new site** → **Import from Git**
-2. Authorise GitHub and select your `splitkaro` repository
-3. Netlify auto-reads `netlify.toml` — no manual config needed:
+Build a debug APK:
 
-| Setting | Value |
-|---------|-------|
-| Build command | `npm run build` |
-| Publish directory | `dist` |
-
-4. Click **Deploy site** ✅
-
-> Every future `git push` to `main` will auto-redeploy your site.
-
----
-
-### Option 3 — Netlify CLI
-
-```bash
-# Install the CLI globally
-npm install -g netlify-cli
-
-# Log in to your Netlify account
-netlify login
-
-# Build and deploy in one step
-netlify deploy --prod --dir=dist
+```powershell
+npm.cmd run build
+npx.cmd cap sync android
+Set-Location android
+cmd /c gradlew.bat :app:assembleDebug
 ```
 
----
+Output:
 
-## 📤 Sharing Receipts
+```text
+android/app/build/outputs/apk/debug/app-debug.apk
+```
 
-From the **Receipt** page you get three ways to send it to friends:
+Install it with Android Studio or:
 
-| Button | Action |
-|--------|--------|
-| 🟢 **WhatsApp** | Opens `wa.me` with the full receipt pre-filled — pick a contact or group |
-| 🔵 **Share** | Opens your device's native share sheet (any app: SMS, Telegram, Email…) |
-| 📋 **Copy** | Copies formatted plain text — paste it anywhere |
+```powershell
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+```
 
-The shared message uses WhatsApp markdown (`*bold*`, `_italic_`) so it renders beautifully.
+## Signed release builds
 
----
+Google Play distributes optimized APKs from an uploaded Android App Bundle.
+Build and upload the AAB; use the release APK only for direct testing.
 
-## 🗺️ Roadmap
+Create an upload keystore once. Store it in a password manager or CI secret
+store, not in Git:
 
-- [x] Cloud sync across devices (Supabase)
-- [x] Mobile-number group membership
-- [ ] Multi-currency support
-- [ ] Export receipt as PDF
-- [ ] Dark mode
+```powershell
+keytool -genkeypair -v -storetype PKCS12 `
+  -keystore splitkaro-upload.keystore `
+  -alias splitkaro-upload `
+  -keyalg RSA -keysize 2048 -validity 10000
+```
 
----
+Configure Gradle signing with developer-local properties or CI secrets. Do not
+commit `*.keystore`, `*.jks`, passwords, or signing configuration containing
+secrets. Then build:
 
-## 🤝 Contributing
+```powershell
+npm.cmd run build
+npx.cmd cap sync android
+Set-Location android
+cmd /c gradlew.bat :app:bundleRelease :app:assembleRelease
+```
 
-Pull requests are welcome! For major changes please open an issue first.
+Artifacts:
 
----
+```text
+android/app/build/outputs/bundle/release/app-release.aab
+android/app/build/outputs/apk/release/app-release.apk
+```
 
-## 📄 License
+For CI, inject signing credentials through the CI secret manager, run the
+build with the production Supabase environment variables, and retain the
+keystore independently of the repository.
 
-[MIT](LICENSE) © 2026 SplitKaro
+## Play Store release gates
+
+Complete every item below before submitting to a production track.
+
+### 1. Current target API
+
+As of the current release policy, new apps and app updates submitted from
+August 31, 2026 must target Android 16/API 36 or higher. The repository's
+generated project is API 35 today, so update and test
+`android/variables.gradle` before submission:
+
+```gradle
+compileSdkVersion = 36
+targetSdkVersion = 36
+```
+
+Confirm the current requirement in the official
+[target API documentation](https://developer.android.com/google/play/requirements/target-sdk).
+
+### 2. Account deletion
+
+This app creates user accounts. Google Play requires an in-app path to request
+account deletion and a discoverable web path outside the app. Implement and
+test deletion of the Supabase Auth user and all associated profile/group data,
+with a documented retention exception if one is legally required. Do not mark
+this gate complete until the flow is live and its URL is ready for Play
+Console. See [Google's account deletion
+requirements](https://support.google.com/googleplay/android-developer/answer/13327111).
+
+### 3. Privacy policy and Data safety
+
+Publish a non-editable, publicly accessible privacy-policy URL that names the
+developer/app and explains authentication, identifiers, group membership,
+financial expense data, Supabase storage, Realtime sync, PDF/share behavior,
+retention, deletion, and support contact details.
+
+Complete the Play Console Data safety form based on the production behavior of
+the app and every included SDK. The app currently handles names, email or phone
+identifiers, authentication data, group membership, expense/advance records,
+and settlement information. Validate the exact declarations with the final
+privacy policy and Supabase configuration. See [Google's Data safety
+guidance](https://support.google.com/googleplay/android-developer/answer/10787469).
+
+### 4. Store listing and review access
+
+Prepare:
+
+- App name: `SplitKaro`
+- Short and full descriptions
+- App icon, feature graphic, screenshots, and tablet/phone layouts as needed
+- Category, content rating, target audience, and contact email
+- Public privacy-policy URL and account-deletion URL
+- Review instructions and a non-production demo account if sign-in is required
+- A support URL and a clear explanation of group invitations
+
+Google Play requires accurate app metadata, a privacy policy, Data safety
+information, and review access where the app requires login. See [Play Console
+requirements](https://support.google.com/googleplay/android-developer/answer/10788890).
+
+### 5. Signing and package identity
+
+- Keep `com.splitkaro.app` stable after publishing; package names are permanent.
+- Use Play App Signing where appropriate.
+- Keep the upload keystore backed up securely.
+- Increment `versionCode` for every upload and update `versionName` for user-
+  visible releases.
+- Never upload a debug build or an unsigned release.
+
+## Release validation checklist
+
+Run this matrix on at least one current Android device and one smaller or older
+supported device before uploading the AAB:
+
+- Create account, sign in, sign out, and restore a session after restart.
+- Test invited-member matching by email and by phone identifier.
+- Create, edit, and delete groups, members, expenses, and advances.
+- Verify balance calculations and minimum settlements with uneven splits.
+- Mark settlement pairs complete and verify Realtime updates on a second device.
+- Generate a receipt, save/print the PDF, copy it, share it, and open WhatsApp.
+- Test Android back navigation from every route and from the root screen.
+- Test rotation, keyboard behavior, safe areas, dark system bars, and small screens.
+- Test airplane mode, reconnect, expired sessions, and Supabase errors.
+- Verify no secrets appear in the APK, source map, logs, or repository.
+- Verify the production privacy policy, account deletion, and Data safety answers.
+- Run the signed AAB through an internal Play testing track before production.
+
+## Verification commands
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+npm.cmd run lint
+git diff --check
+```
+
+Android verification requires a configured SDK and device/emulator:
+
+```powershell
+npm.cmd run android:release:check
+```
+
+The repository currently has no automated end-to-end test suite. Treat the
+manual matrix above as a release requirement and add automated coverage for
+settlement calculations, authentication, CRUD flows, and receipt sharing before
+calling the app production-ready.
+
+## Deployment order
+
+1. Configure and validate the production Supabase project.
+2. Implement account deletion and publish the privacy policy.
+3. Update and verify the current target API requirement.
+4. Run the web build, lint, manual Android matrix, and security review.
+5. Configure release signing and build the AAB.
+6. Create the Play Console app using package ID `com.splitkaro.app`.
+7. Complete store listing, Data safety, content rating, privacy, and review
+   access forms.
+8. Upload the AAB to **Internal testing** and verify installation and upgrade.
+9. Promote to closed/open testing, resolve issues, then submit to production.
+
+## License
+
+This project is released under the MIT License. Add the repository's final
+license file and copyright holder before publishing if they are not already
+present.

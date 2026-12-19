@@ -1,0 +1,22 @@
+{
+  "appId": "com.splitkaro.app",
+  "appName": "SplitKaro",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "launchShowDuration": 0,
+      "backgroundColor": "#f9fafb",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "LIGHT",
+      "backgroundColor": "#f9fafb",
+      "overlaysWebView": false
+    }
+  }
+}

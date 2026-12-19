@@ -7,9 +7,21 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "android:sync": "npm run build && cap sync android",
+    "android:open": "cap open android",
+    "android:run": "cap run android",
+    "android:debug": "npm run build && cap copy android",
+    "android:release": "npm run build && cap sync android && android\\gradlew.bat -p android :app:bundleRelease :app:assembleRelease",
+    "android:release:check": "npm run build && cap sync android && android\\gradlew.bat -p android :app:bundleRelease :app:assembleRelease --stacktrace"
   },
   "dependencies": {
+    "@capacitor/android": "^7.4.4",
+    "@capacitor/app": "^7.1.0",
+    "@capacitor/core": "^7.4.4",
+    "@capacitor/share": "^7.0.2",
+    "@capacitor/splash-screen": "^7.0.3",
+    "@capacitor/status-bar": "^7.0.3",
     "@supabase/supabase-js": "^2.119.2",
     "@types/uuid": "^10.0.0",
     "date-fns": "^4.4.0",
@@ -22,6 +34,8 @@
     "zustand": "^5.0.16"
   },
   "devDependencies": {
+    "@capacitor/assets": "^4.0.0",
+    "@capacitor/cli": "^7.4.4",
     "@tailwindcss/vite": "^4.3.3",
     "@types/node": "^24.19.2",
     "@types/react": "^19.3.0",

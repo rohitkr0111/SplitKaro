@@ -20,7 +20,7 @@ function AuthenticatedApp() {
       <ToastProvider>
         <div className="min-h-screen bg-[#F9FAFB]">
           <Navbar />
-          <main className="pb-16 sm:pb-12">
+          <main className="pb-[calc(4rem+env(safe-area-inset-bottom))] sm:pb-12">
             <Routes>
               <Route path="/" element={<Home />} />
               <Route path="/analytics" element={<ExpenseTracker />} />
