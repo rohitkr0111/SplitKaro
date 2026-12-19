@@ -1,5 +1,5 @@
-import type { Group, Balance, Settlement, ExpenseCategory } from './types';
-import { format as dateFnsFormat } from 'date-fns';
+import type { Group, Balance, Settlement, ExpenseCategory, PersonalExpense } from './types';
+import { format as dateFnsFormat, parseISO } from 'date-fns';
 
 /**
  * Calculate per-member balances for a group.
@@ -142,7 +142,7 @@ export const CATEGORY_LABELS: Record<string, string> = {
 
 export interface MonthExpenseItem {
   id: string;
-  groupId: string;
+  groupId: string | null;
   groupName: string;
   groupEmoji: string;
   title: string;
@@ -164,6 +164,8 @@ export interface MonthlyExpenseReport {
   monthKey: string;
   monthLabel: string;
   totalGroupSpend: number;
+  personalTotal: number;
+  groupShare: number;
   youPaidTotal: number;
   yourShareTotal: number;
   youLentTotal: number;
@@ -197,7 +199,9 @@ export interface MonthlyExpenseReport {
 export function calculateMonthlyExpenseReport(
   groups: Group[],
   currentUserIdOrPhone: string,
-  targetDate: Date
+  targetDate: Date,
+  personal: PersonalExpense[] = [],
+  userId?: string
 ): MonthlyExpenseReport {
   const targetYear = targetDate.getFullYear();
   const targetMonth = targetDate.getMonth(); // 0-indexed
@@ -211,7 +215,7 @@ export function calculateMonthlyExpenseReport(
 
   for (const group of groups) {
     // Find this user's member entry in the group
-    const myMember = group.members.find((m) => {
+    const myMember = (userId && group.members.find((m) => m.userId === userId)) || group.members.find((m) => {
       if (m.userId && m.userId === currentUserIdOrPhone) return true;
       const mIdent = (m.phone || m.identifier || '').trim().toLowerCase();
       if (mIdent && mIdent === normalizedUserIdent) return true;
@@ -257,16 +261,33 @@ export function calculateMonthlyExpenseReport(
     }
   }
 
+  // A private purchase is paid and consumed in full, never lent or borrowed.
+  // Use local calendar dates so 1 January stays in January in every time zone.
+  for (const item of personal) {
+    if (!item.date.startsWith(monthKey + '-') || isNaN(parseISO(item.date).getTime())) continue;
+    transactions.push({
+      ...item, groupId: null, groupName: 'Personal', groupEmoji: '',
+      date: item.date + 'T00:00:00', paidBy: 'self', paidByName: 'You',
+      isPaidByMe: true, isSharedWithMe: false, myShare: item.amount, myNet: 0,
+      splitCount: 1, splitMembers: ['You'],
+    });
+  }
+
   // Sort descending by date
   transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   let totalGroupSpend = 0;
+  let personalPaise = 0;
   let youPaidTotal = 0;
   let yourShareTotal = 0;
   let youLentTotal = 0;
   let youBorrowedTotal = 0;
 
   for (const t of transactions) {
+    if (t.groupId === null) {
+      personalPaise += Math.round(t.amount * 100);
+      continue;
+    }
     totalGroupSpend += t.amount;
     if (t.isPaidByMe) youPaidTotal += t.amount;
     yourShareTotal += t.myShare;
@@ -275,6 +296,10 @@ export function calculateMonthlyExpenseReport(
   }
 
   const netBalance = youPaidTotal - yourShareTotal;
+  const groupShare = yourShareTotal;
+  const personalTotal = personalPaise / 100;
+  yourShareTotal = (Math.round(groupShare * 100) + personalPaise) / 100;
+  youPaidTotal = (Math.round(youPaidTotal * 100) + personalPaise) / 100;
   const now = new Date();
   const isCurrentMonth = now.getFullYear() === targetYear && now.getMonth() === targetMonth;
   const passedDays = isCurrentMonth ? Math.max(1, now.getDate()) : daysInMonth;
@@ -350,6 +375,8 @@ export function calculateMonthlyExpenseReport(
     monthKey,
     monthLabel,
     totalGroupSpend,
+    personalTotal,
+    groupShare,
     youPaidTotal,
     yourShareTotal,
     youLentTotal,
@@ -384,8 +411,12 @@ export function generateMonthlyReportSummary(
   lines.push(thin);
   lines.push(`• Total Expenses: *${report.transactionCount} transactions*`);
   lines.push(`• Total Shared Spend: *${formatCurrency(report.totalGroupSpend)}*`);
-  lines.push(`• Amount You Paid Upfront: *${formatCurrency(report.youPaidTotal)}*`);
-  lines.push(`• Your Actual Share (Consumed): *${formatCurrency(report.yourShareTotal)}*`);
+  if (report.personalTotal) {
+    lines.push(`• Your Group Share: *${formatCurrency(report.groupShare)}*`);
+    lines.push(`• Personal Expenses: *${formatCurrency(report.personalTotal)}*`);
+  }
+  lines.push(`• Paid by You: *${formatCurrency(report.youPaidTotal)}*`);
+  lines.push(`• Your Total Spending: *${formatCurrency(report.yourShareTotal)}*`);
   lines.push(`• Daily Average Share: *${formatCurrency(report.dailyAverage)} / day*`);
   lines.push('');
 
@@ -404,7 +435,7 @@ export function generateMonthlyReportSummary(
     lines.push(thin);
     for (const c of activeCategories) {
       lines.push(
-        `${c.icon} *${c.label}*: ${formatCurrency(c.yourShare || c.totalAmount)} (${c.percentage}%) · ${c.count} items`
+        `${c.icon} *${c.label}*: ${formatCurrency(report.yourShareTotal ? c.yourShare : c.totalAmount)} (${c.percentage}%) · ${c.count} items`
       );
     }
     lines.push('');
@@ -427,7 +458,7 @@ export function generateMonthlyReportSummary(
   }
 
   lines.push(div);
-  lines.push(`_Generated by SplitWise Expense Tracker_`);
+  lines.push(`_Generated by SplitKaro Expense Tracker_`);
   lines.push(`_${dateFnsFormat(new Date(), 'dd MMM yyyy, hh:mm a')}_`);
 
   return lines.join('\n');
@@ -540,7 +571,7 @@ export function generatePersonalBill(group: Group, memberId: string): string {
   }
 
   lines.push(div);
-  lines.push(`_Generated by SplitWise Expense Tracker_`);
+  lines.push(`_Generated by SplitKaro Expense Tracker_`);
   lines.push(`_${dateFnsFormat(new Date(), 'dd MMM yyyy, hh:mm a')}_`);
 
   return lines.join('\n');
@@ -566,7 +597,7 @@ export function generateTextReceipt(group: Group): string {
   const div = '━━━━━━━━━━━━━━━━━━━━━━';
   const thin = '─────────────────────';
 
-  lines.push(`*SplitWise Group Receipt*`);
+  lines.push(`*SplitKaro Group Receipt*`);
   lines.push(div);
   lines.push(`${group.emoji} *${group.name}*`);
   if (group.description) lines.push(`📝 ${group.description}`);
@@ -653,7 +684,7 @@ export function generateTextReceipt(group: Group): string {
   }
   lines.push('');
   lines.push(div);
-  lines.push(`_Powered by SplitWise Expense Tracker_`);
+  lines.push(`_Powered by SplitKaro Expense Tracker_`);
 
   return lines.join('\n');
 }

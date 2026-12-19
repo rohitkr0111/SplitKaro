@@ -1,241 +1,208 @@
-import React from 'react';
-import { Link } from 'react-router-dom';
-import { useStore } from '../store';
-import { useAuth } from '../auth';
-import { calculateBalances, formatCurrency } from '../utils';
-import { AvatarStack } from '../components/Avatar';
+import { useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { format } from 'date-fns';
 import {
-  Plus,
-  ChevronRight,
-  Database,
-  BarChart3,
-  ArrowUpRight,
-  ArrowDownLeft,
-  CheckCircle2,
+  ArrowRight, ArrowDownLeft, ArrowUpRight, ChartNoAxesCombined, ChevronRight, CirclePlus, Eye, EyeOff,
+  LogOut, ReceiptText, Search, ShieldCheck, Split, UserRoundPlus, UserMinus, UsersRound, Wallet, Wifi,
 } from 'lucide-react';
+import { useAuth } from '../auth';
+import { useStore } from '../store';
+import { calculateBalances, formatCurrency, getInitials } from '../utils';
+import { doesMemberMatchUser } from '../lib/auth-helpers';
+import { useMonthlySpending } from '../lib/useMonthlySpending';
+import { ExpenseRow, PageHeading } from '../components/Spending';
 
-export const Home: React.FC = () => {
-  const groups = useStore((s) => s.groups);
-  const schemaError = useStore((s) => s.schemaError);
+function useGroupSummary() {
+  const groups = useStore(s => s.groups);
   const { user } = useAuth();
-
-  const totalGroups = groups.length;
-  const totalExpenses = groups.reduce((s, g) => s + g.expenses.reduce((a, e) => a + e.amount, 0), 0);
-
-  const userIdentifier = user?.email || user?.phone || user?.user_metadata?.identifier || '';
-  const userDigits = userIdentifier.replace(/\D/g, '');
-
-  // Calculate user's overall net balance across all groups
-  let overallOwedToMe = 0;
-  let overallIOwe = 0;
-
-  for (const g of groups) {
-    const myMember = g.members.find((m) => {
-      if (m.userId && user?.id && m.userId === user.id) return true;
-      const mIdent = (m.phone || m.identifier || '').trim().toLowerCase();
-      if (mIdent && mIdent === userIdentifier.toLowerCase()) return true;
-      const mDigits = mIdent.replace(/\D/g, '');
-      if (mDigits && userDigits && mDigits.length >= 7 && mDigits === userDigits) return true;
-      return false;
+  return useMemo(() => {
+    const rows = [...groups].reverse().map(group => {
+      const me = group.members.find(m => m.userId === user?.id) ??
+        group.members.find(m => doesMemberMatchUser(m.phone || m.identifier || '', user));
+      const net = me ? calculateBalances(group).find(b => b.memberId === me.id)?.netBalance ?? 0 : 0;
+      const total = group.expenses.reduce((sum, e) => sum + e.amount, 0);
+      return { group, net, total };
     });
-    if (!myMember) continue;
-    const balances = calculateBalances(g);
-    const myBal = balances.find((b) => b.memberId === myMember.id);
-    if (!myBal) continue;
-    if (myBal.netBalance > 0.01) {
-      overallOwedToMe += myBal.netBalance;
-    } else if (myBal.netBalance < -0.01) {
-      overallIOwe += Math.abs(myBal.netBalance);
-    }
-  }
+    const owed = rows.reduce((sum, r) => sum + (r.net > 0.01 ? r.net : 0), 0);
+    const owe = rows.reduce((sum, r) => sum + (r.net < -0.01 ? -r.net : 0), 0);
+    const totalSpent = rows.reduce((sum, r) => sum + r.total, 0);
+    return { rows, owed, owe, totalSpent };
+  }, [groups, user]);
+}
+type Summary = ReturnType<typeof useGroupSummary>;
 
-  const overallNet = overallOwedToMe - overallIOwe;
+function AccountAvatar() {
+  const { displayName } = useAuth();
+  return <span className="account-avatar">{getInitials(displayName) || 'U'}</span>;
+}
 
+function BalanceCard({ summary }: { summary: Summary }) {
+  const { owed, owe } = summary;
+  const [hidden, setHidden] = useState(false);
+  const money = (amount: number) => hidden ? '••••••' : formatCurrency(amount);
+  const balance = money(owed - owe);
   return (
-    <div className="max-w-4xl mx-auto px-4 py-6 pb-20">
-      {/* ── Schema Alert ── */}
-      {schemaError && (
-        <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs">
-          <div className="flex items-start gap-2.5">
-            <Database size={16} className="text-amber-700 shrink-0 mt-0.5" />
-            <div>
-              <p className="font-semibold mb-1">Database tables missing in Supabase</p>
-              <p className="mb-2">Run <code>supabase/schema.sql</code> in your Supabase SQL Editor to create the required tables.</p>
-            </div>
+    <section aria-label="Group balance" className="jade-card balance-card">
+      {balance.length <= 12 && (
+        <div className="art-window" aria-hidden="true">
+          <div className="bank-art">
+            <span className="bank-chip" /><Wifi size={18} />
+            <span className="bank-dots">•••• &nbsp;••••</span><i />
           </div>
         </div>
       )}
+      <div className="balance-heading">Total group balance
+        <button onClick={() => setHidden(!hidden)} aria-label={hidden ? 'Show balance' : 'Hide balance'}>
+          {hidden ? <EyeOff size={17} /> : <Eye size={17} />}
+        </button>
+      </div>
+      <p className="balance-value">{balance}</p>
+      <div className="balance-details">
+        <div><span><ArrowDownLeft size={14} /> Owed to you</span><strong>{money(owed)}</strong></div>
+        <div><span><ArrowUpRight size={14} /> You owe</span><strong>{money(owe)}</strong></div>
+      </div>
+    </section>
+  );
+}
 
-      {groups.length === 0 ? (
-        /* ── Empty State ── */
-        <div className="bg-white border border-gray-200 rounded-xl p-8 sm:p-12 text-center max-w-lg mx-auto my-8">
-          <img
-            src="/icon.png"
-            alt="SplitWise"
-            className="w-14 h-14 mx-auto mb-3 object-contain"
-          />
-          <h2 className="text-lg font-bold text-gray-900 mb-1">No groups yet</h2>
-          <p className="text-xs text-gray-500 mb-6 max-w-xs mx-auto">
-            Create a group for your trip, apartment, or outing to split bills and track settlements.
-          </p>
-          <div className="flex flex-col sm:flex-row justify-center gap-2">
-            <Link
-              to="/groups/new"
-              className="btn-primary inline-flex items-center justify-center gap-1.5"
-            >
-              <Plus size={16} /> Create Group
-            </Link>
-            <Link
-              to="/analytics"
-              className="btn-secondary inline-flex items-center justify-center gap-1.5"
-            >
-              <BarChart3 size={16} /> Monthly Tracker
-            </Link>
+function GroupList({ rows, split = false }: { rows: Summary['rows']; split?: boolean }) {
+  const loadingGroups = useStore(state => state.loadingGroups);
+  const schemaError = useStore(state => state.schemaError);
+  const loadGroups = useStore(state => state.loadGroups);
+  return (
+    <>
+      {schemaError && <div className="sk-notice" role="alert">Couldn’t load groups. <button onClick={() => void loadGroups()}>Try again</button></div>}
+      {!schemaError && !rows.length && <div className="sk-empty">
+        <UsersRound /><strong>{loadingGroups ? 'Loading groups…' : 'No groups yet'}</strong>
+        {!loadingGroups && <Link to="/groups/new">Create a group to split bills <ArrowRight size={15} /></Link>}
+      </div>}
+      {rows.map(({ group, net, total }) => (
+        <Link key={group.id} className="money-row group-link" to={'/groups/' + group.id + (split ? '/expenses/new' : '')}>
+          <span className="group-emoji">{group.emoji}</span>
+          <span className="money-info">
+            <strong>{group.name}</strong>
+            <small>{group.members.length} {group.members.length === 1 ? 'member' : 'members'} · {formatCurrency(total)} spent</small>
+          </span>
+          {split ? <ChevronRight size={18} /> : (
+            <span className="money-amount">
+              {Math.abs(net) > 0.01 ? <>
+                <strong className={net > 0 ? 'sk-positive' : 'sk-negative'}>{formatCurrency(Math.abs(net))}</strong>
+                <small>{net > 0 ? 'You are owed' : 'You owe'}</small>
+              </> : <strong className="sk-positive">Settled</strong>}
+            </span>
+          )}
+        </Link>
+      ))}
+    </>
+  );
+}
+
+const actions = [
+  { to: '/analytics?personal=new', name: 'Expense', label: 'Add personal expense', icon: CirclePlus },
+  { to: '/groups?split=1', name: 'Split bill', label: 'Split a group bill', icon: Split },
+  { to: '/groups/new', name: 'New group', label: 'New group', icon: UserRoundPlus },
+  { to: '/analytics', name: 'Report', label: 'Monthly tracker', icon: ChartNoAxesCombined },
+];
+
+export function Home() {
+  const { displayName } = useAuth();
+  const summary = useGroupSummary();
+  const now = new Date();
+  const hour = now.getHours();
+  const { report, current, loadError, retry } = useMonthlySpending(format(now, 'yyyy-MM'));
+  return (
+    <div className="sk-page dashboard">
+      <div className="greeting">
+        <div>
+          <p>Good {hour < 12 ? 'morning' : hour < 17 ? 'afternoon' : 'evening'},</p>
+          <h1>{displayName} <span aria-hidden="true">👋</span></h1>
+        </div>
+        <Link to="/profile" aria-label="Open profile"><AccountAvatar /></Link>
+      </div>
+      <div className="dashboard-grid">
+        <div className="dashboard-balance">
+          <BalanceCard summary={summary} />
+          <div className="quick-actions">
+            {actions.map(({ to, icon: Icon, name, label }) => (
+              <Link key={to} to={to} aria-label={label}><span><Icon size={23} /></span>{name}</Link>
+            ))}
           </div>
         </div>
-      ) : (
-        <>
-          {/* ── Executive Account Summary Card ── */}
-          <div className="bg-white border border-gray-200 rounded-xl p-5 mb-6 shadow-sm">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-gray-100">
-              <div>
-                <span className="text-[11px] font-bold text-gray-400 uppercase tracking-wider block mb-1">
-                  Total Balance
-                </span>
-                {overallNet > 0.01 ? (
-                  <div className="text-2xl sm:text-3xl font-bold text-[#059669] flex items-center gap-1.5 tabular-nums">
-                    <ArrowUpRight size={24} className="stroke-[2.5]" />
-                    <span>+{formatCurrency(overallNet)}</span>
-                  </div>
-                ) : overallNet < -0.01 ? (
-                  <div className="text-2xl sm:text-3xl font-bold text-[#DC2626] flex items-center gap-1.5 tabular-nums">
-                    <ArrowDownLeft size={24} className="stroke-[2.5]" />
-                    <span>-{formatCurrency(Math.abs(overallNet))}</span>
-                  </div>
-                ) : (
-                  <div className="text-2xl sm:text-3xl font-bold text-gray-800 flex items-center gap-1.5 tabular-nums">
-                    <CheckCircle2 size={24} className="text-[#059669]" />
-                    <span>All settled up</span>
-                  </div>
-                )}
-                <div className="flex items-center gap-3 text-xs text-gray-500 mt-1">
-                  <span>
-                    Owed to you: <strong className="text-gray-700 tabular-nums">{formatCurrency(overallOwedToMe)}</strong>
-                  </span>
-                  <span>•</span>
-                  <span>
-                    You owe: <strong className="text-gray-700 tabular-nums">{formatCurrency(overallIOwe)}</strong>
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/analytics"
-                  className="btn-secondary text-xs py-2 px-3 inline-flex items-center gap-1.5"
-                >
-                  <BarChart3 size={14} />
-                  <span>Monthly Report</span>
-                </Link>
-                <Link
-                  to="/groups/new"
-                  className="btn-primary text-xs py-2 px-3 inline-flex items-center gap-1.5"
-                >
-                  <Plus size={14} strokeWidth={2.5} />
-                  <span>New Group</span>
-                </Link>
-              </div>
-            </div>
-
-            {/* Micro overview bar */}
-            <div className="flex items-center justify-between pt-3 text-xs text-gray-500 font-medium">
-              <span>{totalGroups} {totalGroups === 1 ? 'active group' : 'active groups'}</span>
-              <span>Total shared expenditure: <strong className="text-gray-800 tabular-nums">{formatCurrency(totalExpenses)}</strong></span>
-            </div>
+        <section className="recents">
+          <div className="section-title">
+            <h2>Recent transactions</h2>
+            <Link to="/transactions">See all <ArrowRight size={15} /></Link>
           </div>
-
-          {/* ── Groups Ledger Table ── */}
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-bold text-gray-900 uppercase tracking-wide">
-              Your Groups
-            </h2>
+          {loadError && <p className="sk-notice">Personal expenses unavailable. <button onClick={retry}>Retry</button></p>}
+          {report.transactions.slice(0, 5).map(item => <ExpenseRow recent key={item.id} item={item} />)}
+          {!report.transactions.length && <div className="sk-empty">
+            <ReceiptText /><strong>{!current && !loadError ? 'Loading…' : 'No transactions this month'}</strong>
+            <Link to="/analytics?personal=new">Add personal expense <ArrowRight size={15} /></Link>
+          </div>}
+        </section>
+        <section className="dashboard-groups">
+          <div className="section-title">
+            <h2>Your groups</h2>
+            <Link to="/groups">See all <ArrowRight size={15} /></Link>
           </div>
-
-          <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100 overflow-hidden shadow-sm">
-            {[...groups].reverse().map((group) => {
-              const balances = calculateBalances(group);
-              const totalExp = group.expenses.reduce((s, e) => s + e.amount, 0);
-
-              const myMember = group.members.find((m) => {
-                if (m.userId && user?.id && m.userId === user.id) return true;
-                const mIdent = (m.phone || m.identifier || '').trim().toLowerCase();
-                if (mIdent && mIdent === userIdentifier.toLowerCase()) return true;
-                const mDigits = mIdent.replace(/\D/g, '');
-                if (mDigits && userDigits && mDigits.length >= 7 && mDigits === userDigits) return true;
-                return false;
-              });
-
-              const myBal = myMember ? balances.find((b) => b.memberId === myMember.id) : null;
-              const net = myBal?.netBalance ?? 0;
-
-              return (
-                <Link
-                  key={group.id}
-                  to={`/groups/${group.id}`}
-                  className="p-4 flex items-center gap-3.5 hover:bg-gray-50/80 transition-colors group"
-                >
-                  {/* Group icon tile */}
-                  <div className="w-10 h-10 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-center text-xl shrink-0">
-                    {group.emoji}
-                  </div>
-
-                  {/* Group info */}
-                  <div className="flex-1 min-w-0">
-                    <div className="font-semibold text-sm text-gray-900 truncate group-hover:text-[#1CC29F] transition-colors">
-                      {group.name}
-                    </div>
-                    <div className="flex items-center gap-2 mt-0.5 text-xs text-gray-500">
-                      <AvatarStack members={group.members} max={3} />
-                      <span>{group.members.length} members</span>
-                      <span>•</span>
-                      <span>Total {formatCurrency(totalExp)}</span>
-                    </div>
-                  </div>
-
-                  {/* Balance on right */}
-                  <div className="text-right shrink-0">
-                    {net > 0.01 ? (
-                      <div>
-                        <span className="text-[10px] text-gray-400 block font-medium uppercase tracking-tight">
-                          you are owed
-                        </span>
-                        <span className="text-sm font-bold text-[#059669] tabular-nums">
-                          +{formatCurrency(net)}
-                        </span>
-                      </div>
-                    ) : net < -0.01 ? (
-                      <div>
-                        <span className="text-[10px] text-gray-400 block font-medium uppercase tracking-tight">
-                          you owe
-                        </span>
-                        <span className="text-sm font-bold text-[#DC2626] tabular-nums">
-                          -{formatCurrency(Math.abs(net))}
-                        </span>
-                      </div>
-                    ) : (
-                      <div>
-                        <span className="text-xs text-gray-400 font-medium">settled</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <ChevronRight size={16} className="text-gray-300 group-hover:text-gray-500 transition-colors" />
-                </Link>
-              );
-            })}
-          </div>
-        </>
-      )}
+          <GroupList rows={summary.rows.slice(0, 3)} />
+        </section>
+      </div>
     </div>
   );
-};
+}
+
+export function Groups() {
+  const [params] = useSearchParams();
+  const split = params.has('split');
+  const [query, setQuery] = useState('');
+  const summary = useGroupSummary();
+  const results = summary.rows.filter(({ group }) => group.name.toLowerCase().includes(query.trim().toLowerCase()));
+  return (
+    <div className="sk-page">
+      <PageHeading title={split ? 'Choose a group' : 'Groups'}>
+        <Link to="/groups/new" className="sk-icon" aria-label="New group"><UserRoundPlus size={21} /></Link>
+      </PageHeading>
+      {split ? <p className="sk-muted">Select the group you want to split a bill with.</p> : <BalanceCard summary={summary} />}
+      <div className="group-tools">
+        <Link to="/groups/new" className="sk-primary"><UserRoundPlus size={17} />New group</Link>
+        <Link to="/analytics?personal=new" className="sk-secondary" aria-label="Add personal expense"><Wallet size={17} />Personal</Link>
+      </div>
+      {summary.rows.length > 3 && <label className="sk-search"><Search size={18} /><input type="search" placeholder="Search groups" value={query} onChange={e => setQuery(e.target.value)} /></label>}
+      <div className="section-title">
+        <h2>Your groups ({results.length})</h2>
+        <span>{formatCurrency(summary.totalSpent)} shared</span>
+      </div>
+      {query && !results.length ? <p className="sk-muted">No matching groups.</p> : <GroupList rows={results} split={split} />}
+      <Link to="/analytics" className="sk-secondary mt-5"><ChartNoAxesCombined size={18} />Monthly tracker</Link>
+    </div>
+  );
+}
+
+export function Profile() {
+  const { displayName, identifier, signOut } = useAuth();
+  const { rows } = useGroupSummary();
+  const settled = rows.filter(row => Math.abs(row.net) <= 0.01).length;
+  const percentage = rows.length ? Math.round(100 * settled / rows.length) : 0;
+  return (
+    <div className="sk-page">
+      <PageHeading title="Profile" />
+      <div className="profile-header">
+        <AccountAvatar /><div><h2>{displayName}</h2><p>{identifier}</p></div>
+      </div>
+      <section className="jade-card profile-card">
+        <div><p>Group balances</p><h2>{settled} of {rows.length} settled</h2><small>Based on your net balances</small></div>
+        <div className="profile-ring" style={{ background: 'conic-gradient(#9cfaaf ' + percentage + '%, #ffffff38 0)' }}><strong>{rows.length ? percentage + '%' : '—'}</strong></div>
+      </section>
+      <div className="profile-links">
+        <Link to="/groups"><UsersRound />My groups<ChevronRight /></Link>
+        <Link to="/transactions?filter=personal"><Wallet />Personal expenses<ChevronRight /></Link>
+        <Link to="/analytics"><ChartNoAxesCombined />Spending analytics<ChevronRight /></Link>
+        <Link to="/transactions"><ReceiptText />Transaction history<ChevronRight /></Link>
+        <Link to="/privacy"><ShieldCheck />Privacy policy<ChevronRight /></Link>
+        <Link to="/delete-account"><UserMinus />Delete account<ChevronRight /></Link>
+      </div>
+      <button className="sk-secondary" onClick={() => void signOut()}><LogOut size={18} />Log out</button>
+    </div>
+  );
+}

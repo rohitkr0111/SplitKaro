@@ -1,14 +1,18 @@
 apply plugin: 'com.android.application'
 
+def uploadStore = System.getenv('SPLITKARO_UPLOAD_STORE')
+def uploadPassword = System.getenv('SPLITKARO_UPLOAD_PASSWORD')
+def uploadAlias = System.getenv('SPLITKARO_UPLOAD_ALIAS') ?: 'splitkaro-upload'
+
 android {
     namespace "com.splitkaro.app"
     compileSdk rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.splitkaro.app"
+        applicationId "io.github.rohitkr0111.splitkaro"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode 4
+        versionName "1.2.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -16,13 +20,40 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        upload {
+            if (uploadStore && uploadPassword) {
+                storeFile file(uploadStore)
+                storePassword uploadPassword
+                keyAlias uploadAlias
+                keyPassword System.getenv('SPLITKARO_KEY_PASSWORD') ?: uploadPassword
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig signingConfigs.upload
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
 }
+
+// The legacy, sideloaded MuMu build must remain updatable without losing local data.
+androidComponents {
+    onVariants(selector().withBuildType('debug')) { variant ->
+        variant.applicationId.set('com.splitkaro.app')
+    }
+}
+
+def checkUploadKey = tasks.register('checkUploadKey') {
+    doLast {
+        if (!uploadStore || !uploadPassword || !file(uploadStore).isFile()) {
+            throw new GradleException('No Play upload key. Run scripts/build-play.ps1 or configure signing in CI.')
+        }
+    }
+}
+tasks.matching { it.name == 'preReleaseBuild' }.configureEach { dependsOn checkUploadKey }
 
 repositories {
     flatDir{

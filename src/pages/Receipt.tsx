@@ -570,8 +570,8 @@ export const Receipt: React.FC = () => {
         {/* Footer */}
         <div className="receipt-footer border-t border-gray-100 px-6 py-4 bg-gray-50 flex items-center justify-between print:flex">
           <div className="flex items-center gap-2 text-gray-400 text-xs">
-            <img src="/icon.png" alt="SplitWise" className="w-4 h-4 rounded object-contain" />
-            <span className="font-semibold text-gray-700">SplitWise</span>
+            <img src="/icon.png" alt="SplitKaro" className="w-4 h-4 rounded object-contain" />
+            <span className="font-semibold text-gray-700">SplitKaro</span>
             <span>· Expense Tracker</span>
           </div>
           <div className="text-gray-400 text-xs">{generatedAt}</div>

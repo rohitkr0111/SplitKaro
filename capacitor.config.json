@@ -1,16 +1,18 @@
 {
-  "appId": "com.splitkaro.app",
+  "appId": "io.github.rohitkr0111.splitkaro",
   "appName": "SplitKaro",
   "webDir": "dist",
   "bundledWebRuntime": false,
   "android": {
-    "allowMixedContent": false
+    "allowMixedContent": false,
+    "adjustMarginsForEdgeToEdge": "auto"
   },
   "plugins": {
     "SplashScreen": {
       "launchAutoHide": false,
       "launchShowDuration": 0,
-      "backgroundColor": "#f9fafb",
+      "backgroundColor": "#e5f9f1",
+      "androidSplashResourceName": "sk_foreground",
       "showSpinner": false
     },
     "StatusBar": {

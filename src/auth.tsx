@@ -3,7 +3,8 @@ import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isCloudConfigured } from './lib/supabase';
 import { useStore } from './store';
 import { parseAuthIdentifier, getUserIdentifier, getUserDisplayName } from './lib/auth-helpers';
-import { Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Brand } from './components/Brand';
+import { ArrowLeft, ArrowRight, Eye, EyeOff, AlertCircle } from 'lucide-react';
 
 interface AuthState {
   session: Session | null;
@@ -41,7 +42,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setLoading(false);
     });
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === 'SIGNED_OUT') window.history.replaceState(null, '', '/');
       setSession(nextSession);
       setLoading(false);
       if (!nextSession) reset();
@@ -86,7 +88,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   );
 }
 
-export function SignIn() {
+export function SignIn({ startAtLogin = false }: { startAtLogin?: boolean }) {
   const [name, setName] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -95,6 +97,13 @@ export function SignIn() {
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState<'error' | 'success'>('error');
   const [busy, setBusy] = useState(false);
+  const [welcome, setWelcome] = useState(!startAtLogin);
+  const enter = (next: typeof mode) => {
+    setMode(next);
+    setWelcome(false);
+    setShowPassword(false);
+    setMessage('');
+  };
 
   if (!isCloudConfigured || !supabase) return <SetupRequired />;
   const client = supabase;
@@ -144,7 +153,7 @@ export function SignIn() {
         setMessage(result.error.message);
       } else if (!result.data.session) {
         setMessageType('success');
-        setMessage('Account created. If confirmation is enabled in your project, check your email, or turn off "Confirm email" in Supabase to sign in instantly.');
+        setMessage('Account created. Please check your email for a confirmation link.');
       }
     } else {
       const result = await client.auth.signInWithPassword({
@@ -164,132 +173,63 @@ export function SignIn() {
     }
   };
 
-  return (
-    <main className="min-h-screen bg-[#F9FAFB] flex flex-col justify-center items-center px-4 py-12">
-      <div className="w-full max-w-sm">
-        {/* Brand header */}
-        <div className="text-center mb-6">
-          <img
-            src="/logo.png"
-            alt="SplitKaro Expense Tracker"
-            className="h-28 w-auto mx-auto mb-2 object-contain"
-          />
-          <p className="text-xs text-gray-500">
-            {mode === 'sign-in'
-              ? 'Sign in to access your shared groups and balances'
-              : 'Create an account with email or mobile number'}
-          </p>
+  if (welcome) {
+    return (
+      <main className="intro">
+        <div className="intro-scene">
+          <div className="intro-copy">
+            <Brand />
+            <h1>Take control<br />of your spending</h1>
+            <p>Split bills with friends.<br />Track what you spend.</p>
+          </div>
         </div>
+        <div className="intro-actions">
+          <div className="intro-wide"><Brand /><h2>One place for shared bills and personal spending.</h2></div>
+          <button className="sk-primary" onClick={() => enter('sign-up')}>Get Started <ArrowRight size={19} /></button>
+          <p>Already have an account? <button onClick={() => enter('sign-in')}>Sign In</button></p>
+        </div>
+      </main>
+    );
+  }
 
-        {/* Card */}
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-          {/* Segmented control */}
-          <div className="flex bg-gray-100 p-1 rounded-lg mb-5 text-xs font-semibold">
-            <button
-              type="button"
-              onClick={() => { setMode('sign-in'); setMessage(''); }}
-              className={`flex-1 py-1.5 rounded-md transition-all ${mode === 'sign-in' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'
-                }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => { setMode('sign-up'); setMessage(''); }}
-              className={`flex-1 py-1.5 rounded-md transition-all ${mode === 'sign-up' ? 'bg-white text-gray-900 shadow-sm' : 'text-gray-500 hover:text-gray-900'
-                }`}
-            >
-              Create Account
+  const joining = mode === 'sign-up';
+  return (
+    <main className="auth-screen">
+      <div className="auth-box">
+        <div className="auth-top">
+          <button className="sk-icon" aria-label="Back to welcome" onClick={() => setWelcome(true)}><ArrowLeft /></button>
+          <Brand />
+        </div>
+        <h1>{joining ? 'Create your account' : 'Welcome back'}</h1>
+        <p>{joining ? 'Start tracking personal and shared expenses.' : 'Sign in to see your groups and expenses.'}</p>
+        <div className="segmented">
+          <button aria-pressed={!joining} onClick={() => enter('sign-in')}>Sign In</button>
+          <button aria-pressed={joining} onClick={() => enter('sign-up')}>Create Account</button>
+        </div>
+        <form onSubmit={submit} className="sk-form">
+          {joining && <label>Full name
+            <input required type="text" autoComplete="name" placeholder="Your name" value={name} onChange={e => setName(e.target.value)} />
+          </label>}
+          <label>Email or mobile number
+            <input required type="text" autoComplete="username" value={identifier}
+              onChange={e => setIdentifier(e.target.value)} placeholder="name@example.com or 9876543210" />
+          </label>
+          <div className="password-field">
+            <label>Password
+              <input required type={showPassword ? 'text' : 'password'} minLength={6}
+                autoComplete={joining ? 'new-password' : 'current-password'}
+                placeholder="At least 6 characters" value={password} onChange={e => setPassword(e.target.value)} />
+            </label>
+            <button className="sk-icon" type="button" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(!showPassword)}>
+              {showPassword ? <EyeOff size={19} /> : <Eye size={19} />}
             </button>
           </div>
-
-          <form onSubmit={submit} className="space-y-4">
-            {mode === 'sign-up' && (
-              <div>
-                <label className="block text-xs font-semibold text-gray-700 mb-1">
-                  Full Name
-                </label>
-                <input
-                  required
-                  type="text"
-                  autoComplete="name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Rahul Sharma"
-                  className="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-[#1CC29F] focus:ring-1 focus:ring-[#1CC29F] outline-none transition-colors"
-                />
-              </div>
-            )}
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Email or Mobile Number
-              </label>
-              <input
-                required
-                type="text"
-                autoComplete="username"
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="name@example.com or 9876543210"
-                className="w-full px-3 py-2 rounded-lg border border-gray-300 text-sm focus:border-[#1CC29F] focus:ring-1 focus:ring-[#1CC29F] outline-none transition-colors"
-              />
-              <span className="text-[11px] text-gray-400 mt-1 block">
-                No SMS verification needed.
-              </span>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-gray-700 mb-1">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  required
-                  type={showPassword ? 'text' : 'password'}
-                  minLength={6}
-                  autoComplete={mode === 'sign-in' ? 'current-password' : 'new-password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="At least 6 characters"
-                  className="w-full px-3 py-2 pr-9 rounded-lg border border-gray-300 text-sm focus:border-[#1CC29F] focus:ring-1 focus:ring-[#1CC29F] outline-none transition-colors"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-
-            {message && (
-              <div
-                className={`p-3 rounded-lg text-xs flex items-start gap-2 ${messageType === 'success'
-                    ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                    : 'bg-red-50 text-red-800 border border-red-200'
-                  }`}
-              >
-                <AlertCircle size={15} className="shrink-0 mt-0.5" />
-                <span>{message}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={busy}
-              className="w-full bg-[#1CC29F] hover:bg-[#159C7E] text-white font-semibold py-2.5 px-4 rounded-lg text-sm transition-colors disabled:opacity-50"
-            >
-              {busy ? 'Please wait…' : mode === 'sign-in' ? 'Sign In' : 'Create Account'}
-            </button>
-          </form>
-        </div>
-
-        {/* Footer info */}
-        <p className="text-center text-[11px] text-gray-400 mt-6">
-          Shared group expense tracking for trips, flats, and events.
-        </p>
+          {message && <div role="alert" className={'auth-message ' + messageType}><AlertCircle size={17} /> {message}</div>}
+          <button type="submit" className="sk-primary" disabled={busy}>
+            {busy ? 'Please wait…' : joining ? 'Create Account' : 'Sign In'} <ArrowRight size={18} />
+          </button>
+        </form>
+        <div className="account-links"><a href="/privacy">Privacy policy</a><a href="/delete-account">Delete account</a></div>
       </div>
     </main>
   );

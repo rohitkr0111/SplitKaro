@@ -54,7 +54,7 @@ export const AddExpense: React.FC = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
+    <div className="max-w-2xl mx-auto px-4 py-6 [overflow-wrap:anywhere]">
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
         <button onClick={() => navigate(`/groups/${group.id}`)}
@@ -100,19 +100,19 @@ export const AddExpense: React.FC = () => {
             placeholder="What was this for? (e.g. Hotel, Dinner…)"
             className="w-full px-4 py-3 rounded-xl border border-gray-200 focus:border-green-400 text-gray-900 placeholder-gray-300 font-medium"
           />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <input
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="px-4 py-3 rounded-xl border border-gray-200 focus:border-green-400 text-gray-700 text-sm"
+              className="w-full min-w-0 px-4 py-3 rounded-xl border border-gray-200 focus:border-green-400 text-gray-700 text-sm"
             />
             <input
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
               placeholder="Note (optional)"
-              className="px-4 py-3 rounded-xl border border-gray-200 focus:border-green-400 text-gray-700 text-sm"
+              className="w-full min-w-0 px-4 py-3 rounded-xl border border-gray-200 focus:border-green-400 text-gray-700 text-sm"
             />
           </div>
         </div>
@@ -120,7 +120,7 @@ export const AddExpense: React.FC = () => {
         {/* Category */}
         <div className="card p-5">
           <div className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">Category</div>
-          <div className="grid grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 min-[390px]:grid-cols-3 sm:grid-cols-4 gap-2">
             {(Object.keys(CATEGORY_ICONS) as ExpenseCategory[]).map((cat) => (
               <button key={cat} type="button" onClick={() => setCategory(cat)}
                 className={`flex flex-col items-center gap-1.5 py-3 rounded-xl text-xs font-medium transition-all ${
@@ -139,7 +139,7 @@ export const AddExpense: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             {group.members.map((m) => (
               <button key={m.id} type="button" onClick={() => setPaidBy(m.id)}
-                className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
+                className={`flex max-w-full items-center gap-2 px-3 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
                   paidBy === m.id ? 'border-green-500 bg-green-50 text-green-700' : 'border-gray-100 text-gray-600 hover:border-gray-200 bg-slate-50'
                 }`}>
                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold"
@@ -170,7 +170,7 @@ export const AddExpense: React.FC = () => {
               const sel = splitAmong.includes(m.id);
               return (
                 <button key={m.id} type="button" onClick={() => toggleSplit(m.id)}
-                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
+                  className={`flex max-w-full items-center gap-2 px-3 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
                     sel ? 'border-green-500 bg-green-50 text-green-700' : 'border-gray-100 text-gray-400 bg-slate-50'
                   }`}>
                   <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold ${!sel ? 'opacity-40' : ''}`}

@@ -85,7 +85,7 @@ const EditExpenseModal: React.FC<{
           <div className="flex flex-wrap gap-2">
             {members.map((m) => (
               <button key={m.id} onClick={() => setPaidBy(m.id)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-sm font-medium transition-all ${
+                className={`flex max-w-full items-center gap-2 px-3 py-2 rounded-xl border-2 text-sm font-medium transition-all ${
                   paidBy === m.id ? 'border-green-500 bg-green-50 text-green-700' : 'border-gray-200 text-gray-600'
                 }`}>
                 <div className="w-5 h-5 rounded-full flex items-center justify-center text-white text-xs font-bold"
@@ -104,7 +104,7 @@ const EditExpenseModal: React.FC<{
               const sel = splitAmong.includes(m.id);
               return (
                 <button key={m.id} onClick={() => toggle(m.id)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl border-2 text-sm font-medium transition-all ${
+                  className={`flex max-w-full items-center gap-2 px-3 py-2 rounded-xl border-2 text-sm font-medium transition-all ${
                     sel ? 'border-green-500 bg-green-50 text-green-700' : 'border-gray-100 text-gray-400'
                   }`}>
                   <div className={`w-5 h-5 rounded-full flex items-center justify-center text-white text-xs font-bold ${!sel ? 'opacity-40' : ''}`}
@@ -160,7 +160,7 @@ export const GroupDashboard: React.FC = () => {
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <div className="text-5xl mb-4">🤔</div>
         <h2 className="text-xl font-bold text-gray-800 mb-2">Group not found</h2>
-        <Link to="/" className="text-green-600 hover:underline">Go back home</Link>
+        <Link to="/groups" className="text-green-600 hover:underline">Back to groups</Link>
       </div>
     );
   }
@@ -219,22 +219,22 @@ export const GroupDashboard: React.FC = () => {
   };
 
   const handleDeleteGroup = async () => {
-    try { await deleteGroup(group.id); navigate('/'); }
+    try { await deleteGroup(group.id); navigate('/groups'); }
     catch (cause) { showToast(cause instanceof Error ? cause.message : 'Could not delete group', 'error'); }
   };
 
   const maxBalance = Math.max(...balances.map((b) => Math.abs(b.netBalance)), 1);
 
   return (
-    <div className="group-dashboard max-w-4xl mx-auto px-4 py-6 animate-fade-in">
+    <div className="group-dashboard max-w-4xl mx-auto px-3 sm:px-4 py-5 [overflow-wrap:anywhere] animate-fade-in">
 
       {/* ── Header ── */}
-      <div className="group-header flex items-start justify-between mb-5 gap-4">
-        <div className="group-identity flex items-center gap-3">
-          <button onClick={() => navigate('/')} className="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
+      <div className="group-header flex flex-col sm:flex-row sm:items-start justify-between mb-4 gap-3">
+        <div className="group-identity flex items-center gap-2 min-w-0">
+          <button aria-label="Back to groups" onClick={() => navigate('/groups')} className="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
             <ArrowLeft size={18} />
           </button>
-          <div className="group-title-row flex items-center gap-3">
+          <div className="group-title-row flex min-w-0 items-center gap-3">
             <div className="w-12 h-12 bg-slate-50 rounded-2xl flex items-center justify-center text-2xl border border-slate-100 shrink-0">
               {group.emoji}
             </div>
@@ -244,17 +244,17 @@ export const GroupDashboard: React.FC = () => {
             </div>
           </div>
         </div>
-        <div className="group-header-actions flex items-center gap-2 shrink-0">
+        <div className="group-header-actions grid grid-cols-[1fr_1fr_auto] sm:flex items-center gap-2 shrink-0">
           <Link to={`/groups/${group.id}/personal-bills`}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 text-xs font-semibold transition-colors">
+            className="flex items-center justify-center gap-1.5 px-2 min-h-11 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 text-xs font-semibold transition-colors">
             <span>📨</span> Send Bills
           </Link>
           <Link to={`/groups/${group.id}/receipt`}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 text-xs font-semibold transition-colors">
+            className="flex items-center justify-center gap-1.5 px-2 min-h-11 rounded-lg border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 text-xs font-semibold transition-colors">
             <Receipt size={14} /> Receipt
           </Link>
           <button onClick={() => setShowDeleteConfirm(true)}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 transition-colors"
+            className="p-3 rounded-lg text-gray-500 hover:text-red-600 hover:bg-red-50 transition-colors"
             title="Delete group">
             <Trash2 size={16} />
           </button>
@@ -262,13 +262,13 @@ export const GroupDashboard: React.FC = () => {
       </div>
 
       {/* ── Stats row ── */}
-      <div className="group-stats grid grid-cols-3 gap-3 mb-5">
+      <div className="group-stats grid grid-cols-2 sm:grid-cols-3 gap-2 sm:gap-3 mb-5">
         <div className="card p-3 text-center">
           <div className="text-xs text-gray-400 mb-0.5">Members</div>
           <div className="text-xl font-bold text-gray-800">{group.members.length}</div>
         </div>
-        <div className="card p-3 text-center">
-          <div className="text-xs text-gray-400 mb-0.5">Total Spent</div>
+        <div className="card col-span-2 row-start-1 sm:col-span-1 sm:col-start-2 p-3 text-center">
+          <div className="text-xs text-gray-500 mb-0.5">Total Spent</div>
           <div className="text-lg font-bold text-blue-600">{formatCurrency(totalExpenses)}</div>
         </div>
         <div className={`card p-3 text-center ${isFullySettled ? 'bg-green-50 border-green-100' : 'bg-orange-50 border-orange-100'}`}>
@@ -279,6 +279,18 @@ export const GroupDashboard: React.FC = () => {
             {isFullySettled ? '✓ Done' : `${pendingSettlements.length} left`}
           </div>
         </div>
+      </div>
+
+      {/* ── Action buttons ── */}
+      <div className="group-primary-actions grid grid-cols-1 min-[360px]:grid-cols-2 text-center gap-2 mb-5">
+        <Link to={`/groups/${group.id}/expenses/new`}
+          className="flex items-center justify-center gap-2 bg-[#1CC29F] hover:bg-[#159C7E] text-white py-2.5 rounded-lg font-semibold text-sm transition-colors shadow-sm">
+          <ShoppingBag size={15} /> Add Expense
+        </Link>
+        <Link to={`/groups/${group.id}/advance`}
+          className="flex items-center justify-center gap-2 bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 py-2.5 rounded-lg font-semibold text-sm transition-colors shadow-sm">
+          <Wallet size={15} className="text-amber-600" /> Record Advance
+        </Link>
       </div>
 
       {/* ── Members card ── */}
@@ -300,7 +312,7 @@ export const GroupDashboard: React.FC = () => {
         {/* Add member form */}
         {showAddMember && (
           <div className="mb-3 animate-slide-up">
-            <div className="flex gap-2 flex-wrap">
+            <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
               <input
                 ref={addMemberRef}
                 type="text"
@@ -308,11 +320,11 @@ export const GroupDashboard: React.FC = () => {
                 onChange={(e) => { setNewMemberName(e.target.value); setMemberError(''); }}
                 onKeyDown={(e) => e.key === 'Enter' && handleAddMember()}
                 placeholder="Member name…"
-                className={`flex-1 px-3 py-2 rounded-xl border text-sm ${memberError ? 'border-red-300' : 'border-gray-200 focus:border-green-400'}`}
+                className={`w-full min-w-0 px-3 py-3 rounded-xl border text-sm ${memberError ? 'border-red-300' : 'border-gray-200 focus:border-green-400'}`}
               />
-              <input type="text" value={newMemberPhone} onChange={(e) => { setNewMemberPhone(e.target.value); setMemberError(''); }} onKeyDown={(e) => e.key === 'Enter' && handleAddMember()} placeholder="Email or phone (e.g. alex@gmail.com or 9876543210)" className={`flex-1 px-3 py-2 rounded-xl border text-sm ${memberError ? 'border-red-300' : 'border-gray-200 focus:border-green-400'}`} />
+              <input type="text" value={newMemberPhone} onChange={(e) => { setNewMemberPhone(e.target.value); setMemberError(''); }} onKeyDown={(e) => e.key === 'Enter' && handleAddMember()} placeholder="Email or phone (e.g. alex@gmail.com or 9876543210)" className={`w-full min-w-0 px-3 py-3 rounded-xl border text-sm ${memberError ? 'border-red-300' : 'border-gray-200 focus:border-green-400'}`} />
               <button onClick={handleAddMember}
-                className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
+                className="flex items-center justify-center gap-1.5 bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
                 <Check size={14} /> Add
               </button>
             </div>
@@ -329,7 +341,7 @@ export const GroupDashboard: React.FC = () => {
             const net = memberBalance?.netBalance ?? 0;
             return (
               <div key={m.id}
-                className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-100 bg-slate-50 group/chip transition-colors hover:border-slate-200">
+                className="max-w-full flex flex-wrap items-center gap-2 px-2.5 py-1.5 rounded-xl border border-slate-100 bg-slate-50 group/chip transition-colors hover:border-slate-200">
                 <Avatar name={m.name} color={m.color} size="xs" />
                 <span className="text-sm font-medium text-gray-700">{m.name}</span>
                 {Math.abs(net) > 0.01 && (
@@ -339,8 +351,9 @@ export const GroupDashboard: React.FC = () => {
                 )}
                 {!isUsed && (
                   <button
+                    aria-label={`Remove ${m.name}`}
                     onClick={() => { void removeMember(group.id, m.id).then(() => showToast(`${m.name} removed`, 'info')).catch((cause: unknown) => showToast(cause instanceof Error ? cause.message : 'Could not remove member', 'error')); }}
-                    className="ml-0.5 text-gray-300 hover:text-red-400 transition-colors opacity-0 group-hover/chip:opacity-100">
+                    className="ml-0.5 p-1 text-gray-500 hover:text-red-400 transition-colors">
                     <X size={12} />
                   </button>
                 )}
@@ -373,7 +386,7 @@ export const GroupDashboard: React.FC = () => {
               return (
                 <div key={s.key}
                   data-settlement-row
-                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 transition-all ${
+                  className={`grid grid-cols-[auto_minmax(0,1fr)_auto] sm:flex items-center gap-x-2 gap-y-1 rounded-xl px-3 py-2.5 transition-all ${
                     isSettled ? 'bg-white/60 opacity-60' : 'bg-white shadow-sm'
                   }`}>
                   <Avatar name={from?.name ?? s.fromName} color={from?.color ?? '#999'} size="sm" />
@@ -386,12 +399,13 @@ export const GroupDashboard: React.FC = () => {
                       {s.toName}
                     </span>
                   </div>
-                  <span className={`text-sm font-bold shrink-0 ${isSettled ? 'text-gray-400' : 'text-amber-700'}`}>
+                  <span className={`col-start-2 text-sm font-bold sm:max-w-[40%] ${isSettled ? 'text-gray-400' : 'text-amber-700'}`}>
                     {formatCurrency(s.amount)}
                   </span>
                   <button
                     onClick={() => handleToggleSettled(s.key, s.fromName, s.toName)}
-                    className={`shrink-0 w-7 h-7 rounded-full border-2 flex items-center justify-center transition-all ${
+                    aria-label={isSettled ? 'Undo settlement' : 'Mark as settled'}
+                    className={`col-start-3 row-start-1 row-span-2 shrink-0 w-9 h-9 rounded-full border-2 flex items-center justify-center transition-all ${
                       isSettled
                         ? 'border-green-500 bg-green-500 text-white scale-110'
                         : 'border-gray-300 hover:border-green-400 text-transparent hover:text-green-400'
@@ -404,18 +418,6 @@ export const GroupDashboard: React.FC = () => {
           </div>
         </div>
       )}
-
-      {/* ── Action buttons ── */}
-      <div className="group-primary-actions grid grid-cols-2 gap-3 mb-5">
-        <Link to={`/groups/${group.id}/expenses/new`}
-          className="flex items-center justify-center gap-2 bg-[#1CC29F] hover:bg-[#159C7E] text-white py-2.5 rounded-lg font-semibold text-sm transition-colors shadow-sm">
-          <ShoppingBag size={15} /> Add Expense
-        </Link>
-        <Link to={`/groups/${group.id}/advance`}
-          className="flex items-center justify-center gap-2 bg-white hover:bg-gray-50 text-gray-800 border border-gray-300 py-2.5 rounded-lg font-semibold text-sm transition-colors shadow-sm">
-          <Wallet size={15} className="text-amber-600" /> Record Advance
-        </Link>
-      </div>
 
       {/* ── Send Personal Bills banner ── */}
       <Link
@@ -437,7 +439,7 @@ export const GroupDashboard: React.FC = () => {
       </Link>
 
       {/* ── Tabs ── */}
-      <div className="group-tabs flex border-b border-gray-100 mb-5 gap-1">
+      <div className="group-tabs grid grid-cols-3 border-b border-gray-200 mb-4">
         {([
           { key: 'expenses', label: 'Expenses', count: group.expenses.length },
           { key: 'advances', label: 'Advances', count: group.advances.length },
@@ -446,12 +448,12 @@ export const GroupDashboard: React.FC = () => {
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`group-tab relative px-4 py-3 text-sm font-semibold transition-colors ${
-              tab === key ? 'text-green-700 tab-active' : 'text-gray-400 hover:text-gray-600'
+            className={`group-tab relative flex flex-wrap gap-1 justify-center items-center px-1 py-3 text-xs sm:text-sm font-semibold transition-colors ${
+              tab === key ? 'text-green-700 border-b-2 border-green-600' : 'text-gray-500 hover:text-gray-700'
             }`}>
             {label}
             {count !== null && count > 0 && (
-              <span className={`ml-1.5 text-xs px-1.5 py-0.5 rounded-full font-medium ${
+              <span className={`text-xs px-1.5 py-0.5 rounded-full font-medium ${
                 tab === key ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-500'
               }`}>{count}</span>
             )}
@@ -465,7 +467,7 @@ export const GroupDashboard: React.FC = () => {
           {/* Search + filter row */}
           {group.expenses.length > 0 && (
             <div className="group-search-row flex gap-2 mb-4">
-              <div className="flex-1 relative">
+              <div className="flex-1 min-w-0 relative">
                 <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input
                   type="text"
@@ -533,7 +535,7 @@ export const GroupDashboard: React.FC = () => {
                   <div key={exp.id} className="card expense-item overflow-hidden">
                     {/* Main row */}
                     <div
-                      className="group-expense-row flex items-center gap-3 p-4 cursor-pointer"
+                      className="group-expense-row grid grid-cols-[auto_minmax(0,1fr)_auto] sm:flex items-center gap-x-2 gap-y-1 p-3 sm:p-4 cursor-pointer"
                       onClick={() => setExpandedExpense(isExpanded ? null : exp.id)}>
                       {/* Category icon */}
                       <div className="w-10 h-10 rounded-xl bg-slate-50 flex items-center justify-center text-xl shrink-0 border border-slate-100">
@@ -543,12 +545,12 @@ export const GroupDashboard: React.FC = () => {
                       {/* Info */}
                       <div className="flex-1 min-w-0">
                         <div className="font-semibold text-gray-900 text-sm truncate">{exp.title}</div>
-                        <div className="flex items-center gap-2 mt-0.5">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
                           {payer && (
-                            <div className="flex items-center gap-1">
-                              <div className="w-4 h-4 rounded-full flex items-center justify-center text-white text-[10px] font-bold"
+                            <div className="flex min-w-0 items-center gap-1">
+                              <div className="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-white text-[10px] font-bold"
                                 style={{ backgroundColor: payer.color }}>{payer.name[0]}</div>
-                              <span className="text-xs text-gray-400">{payer.name}</span>
+                              <span className="text-xs text-gray-500 truncate">{payer.name}</span>
                             </div>
                           )}
                           <span className="text-gray-200">·</span>
@@ -558,13 +560,13 @@ export const GroupDashboard: React.FC = () => {
                       </div>
 
                       {/* Amount */}
-                      <div className="text-right shrink-0">
+                      <div className="col-start-2 flex flex-wrap gap-x-2 items-baseline sm:block sm:max-w-[36%] sm:text-right">
                         <div className="font-bold text-gray-900">{formatCurrency(exp.amount)}</div>
                         <div className="text-xs text-gray-400">{formatCurrency(perPerson)}/ea</div>
                       </div>
 
                       {/* Expand icon */}
-                      <div className="text-gray-300 ml-1">
+                      <div className="col-start-3 row-start-1 row-span-2 text-gray-400 ml-1">
                         {isExpanded ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                       </div>
                     </div>
@@ -572,13 +574,13 @@ export const GroupDashboard: React.FC = () => {
                     {/* Expanded detail */}
                     {isExpanded && (
                       <div className="px-4 pb-4 border-t border-slate-50 bg-slate-50/50 animate-slide-up">
-                        <div className="pt-3 flex flex-wrap gap-4">
+                        <div className="pt-3 flex flex-col sm:flex-row gap-4">
                           {/* Split members */}
                           <div className="flex-1 min-w-0">
                             <div className="text-xs text-gray-400 font-medium mb-2">Split among</div>
                             <div className="flex flex-wrap gap-1.5">
                               {splitMembers.map((m) => (
-                                <div key={m.id} className="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-slate-100 text-xs font-medium text-gray-700">
+                                <div key={m.id} className="flex max-w-full items-center gap-1.5 bg-white px-2.5 py-1 rounded-lg border border-slate-100 text-xs font-medium text-gray-700">
                                   <div className="w-4 h-4 rounded-full flex items-center justify-center text-white text-[10px] font-bold"
                                     style={{ backgroundColor: m.color }}>{m.name[0]}</div>
                                   {m.name} · {formatCurrency(perPerson)}
@@ -641,26 +643,26 @@ export const GroupDashboard: React.FC = () => {
                 .map((adv) => {
                   const payer = memberMap[adv.paidBy];
                   return (
-                    <div key={adv.id} className="card p-4 flex items-center gap-3 expense-item group-advance-row">
+                    <div key={adv.id} className="card p-3 grid grid-cols-[auto_minmax(0,1fr)_auto] sm:flex items-center gap-2 expense-item group-advance-row">
                       <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center text-xl shrink-0 border border-amber-100">💰</div>
                       <div className="flex-1 min-w-0">
                         <div className="font-semibold text-gray-900 text-sm">{adv.note}</div>
-                        <div className="flex items-center gap-2 mt-0.5">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
                           {payer && (
-                            <div className="flex items-center gap-1">
-                              <div className="w-4 h-4 rounded-full flex items-center justify-center text-white text-[10px] font-bold"
+                            <div className="flex min-w-0 items-center gap-1">
+                              <div className="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-white text-[10px] font-bold"
                                 style={{ backgroundColor: payer.color }}>{payer.name[0]}</div>
-                              <span className="text-xs text-gray-400">{payer.name}</span>
+                              <span className="text-xs text-gray-500 truncate">{payer.name}</span>
                             </div>
                           )}
                           <span className="text-gray-200">·</span>
                           <span className="text-xs text-gray-400">{format(new Date(adv.date), 'dd MMM yyyy')}</span>
                         </div>
                       </div>
-                      <div className="font-bold text-amber-700">{formatCurrency(adv.amount)}</div>
+                      <div className="col-start-2 font-bold text-amber-700">{formatCurrency(adv.amount)}</div>
                       <button
                         onClick={() => handleDeleteAdvance(adv.id)}
-                        className="p-2 text-gray-300 hover:text-red-400 hover:bg-red-50 rounded-xl transition-colors">
+                        aria-label="Delete advance" className="col-start-3 row-start-1 row-span-2 p-3 text-gray-500 hover:text-red-400 hover:bg-red-50 rounded-xl transition-colors">
                         <Trash2 size={14} />
                       </button>
                     </div>
@@ -693,7 +695,7 @@ export const GroupDashboard: React.FC = () => {
                        'All squared up ✓'}
                     </div>
                   </div>
-                  <div className={`text-xl font-bold ${isPos ? 'text-green-600' : isNeg ? 'text-red-500' : 'text-gray-300'}`}>
+                  <div className={`hidden sm:block text-xl font-bold ${isPos ? 'text-green-600' : isNeg ? 'text-red-500' : 'text-gray-300'}`}>
                     {isPos ? '+' : ''}{formatCurrency(b.netBalance)}
                   </div>
                 </div>
@@ -707,7 +709,7 @@ export const GroupDashboard: React.FC = () => {
                 </div>
 
                 {/* Stats row */}
-                <div className="grid grid-cols-3 gap-2">
+                <div className="grid grid-cols-1 min-[440px]:grid-cols-3 gap-2">
                   <StatMini label="Paid" value={formatCurrency(b.totalPaid - b.advancePaid)} color="blue" />
                   <StatMini label="Advance" value={formatCurrency(b.advancePaid)} color="purple" />
                   <StatMini label="Share" value={formatCurrency(b.totalShare)} color="orange" />
@@ -731,7 +733,7 @@ export const GroupDashboard: React.FC = () => {
       {/* ── Delete group confirm ── */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center px-4 animate-fade-in">
-          <div className="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl animate-slide-up">
+          <div className="bg-white max-h-[90vh] overflow-y-auto rounded-3xl p-6 max-w-sm w-full shadow-2xl animate-slide-up">
             <div className="text-4xl text-center mb-3">⚠️</div>
             <h3 className="text-lg font-bold text-gray-900 text-center mb-2">Delete "{group.name}"?</h3>
             <p className="text-gray-500 text-sm text-center mb-5">All expenses and advance payments will be permanently lost.</p>
@@ -768,7 +770,7 @@ const StatMini: React.FC<{ label: string; value: string; color: 'blue' | 'purple
     orange: 'bg-orange-50 text-orange-600',
   };
   return (
-    <div className={`${colors[color]} rounded-xl p-2 text-center`}>
+    <div className={`${colors[color]} rounded-xl p-2 flex items-center justify-between gap-2 min-[440px]:block text-center`}>
       <div className="text-[10px] font-medium opacity-70 mb-0.5">{label}</div>
       <div className="text-xs font-bold">{value}</div>
     </div>

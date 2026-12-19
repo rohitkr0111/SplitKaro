@@ -9,7 +9,7 @@ export async function initializeNativeRuntime(): Promise<() => void> {
   try {
     await Promise.all([
       StatusBar.setStyle({ style: Style.Light }),
-      StatusBar.setBackgroundColor({ color: '#f9fafb' }),
+      StatusBar.setBackgroundColor({ color: '#ffffff' }),
     ]);
   } catch (error) {
     console.warn('Native status bar configuration unavailable:', error);

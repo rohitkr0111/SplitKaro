@@ -10,12 +10,23 @@ The web and Android builds share the same UI, business rules, Supabase APIs,
 Postgres database, Row Level Security policies, Realtime synchronization, and
 receipt generation code.
 
-> **Release status:** the Android project and build workflow are included, but
-> this repository is not automatically Play-ready. Before submission, update
-> the Android target API to the current Play requirement, add account deletion
-> and a public privacy policy, configure production Supabase credentials, sign
-> the release, and complete Play Console declarations. See [Play Store release
-> gates](#play-store-release-gates).
+> **Google Play:** use the verified upload bundle described in
+> [ANDROID_RELEASE.md](ANDROID_RELEASE.md), not the MuMu APK. The Play ID
+> is `io.github.rohitkr0111.splitkaro`. Production requires a verified backend,
+> a monitored deletion process, live policy URLs, Play declarations and testing.
+> [Listing assets and copy](play-listing/listing.md) are prepared locally.
+
+## Mobile preview
+
+[![Eight SplitKaro mobile screens, from welcome to profile](docs/mobile-preview.png)](docs/mobile-preview.png)
+
+Screenshots use fictional data. The welcome illustration appears when signed
+out. Returning users go straight to **Home**, where the eye icon hides the
+group balance. **Analytics** shows the selected month by week, day or
+category. Tap a bar to see the amount for that period, or a category row
+to open its transactions. **Activity** searches and filters the month's
+purchases. **Groups** opens shared bills and settlements, and **Profile**
+shows the account and settlement summary.
 
 ## Features
 
@@ -26,6 +37,8 @@ receipt generation code.
 - Calculate each member's paid amount, share, and net balance.
 - Generate minimum-transaction settlement instructions.
 - Mark settlement pairs as completed.
+- Track personal expenses without a group, including past months. Edit a
+  purchase, change its date, or delete it from the monthly ledger.
 - View personal bills and monthly expense analytics.
 - Generate a detailed PDF receipt and printable receipt view.
 - Copy receipts, share through the Android share sheet, or open WhatsApp.
@@ -88,11 +101,37 @@ SplitKaro/
 - A physical Android device or emulator for testing
 - A permanent Play upload keystore stored outside the repository
 
-The generated project currently records `compileSdkVersion` and
-`targetSdkVersion` as 35 in `android/variables.gradle`. For a new app or app
-update submitted after August 31, 2026, change both to API 36 or later and
-verify the Android Gradle Plugin and Capacitor versions support it. See
+The release targets and compiles against API 36 with AGP 8.10.1 and
+Gradle 8.11.1. See
 [Google's target API requirement](https://developer.android.com/google/play/requirements/target-sdk).
+
+## Personal expenses
+
+Open **Home → Expense** or **Groups → Personal**. For another month, switch
+months in **Analytics** and tap **+**. Save a title, rupee amount, date,
+category and optional note. In **Activity**, use the **Personal** filter
+and tap a purchase to edit or delete it. Moving its
+date moves the entry to that month. The tracker combines personal spending
+and your share of shared bills. A private purchase never changes a group’s
+balance, settlement, receipt or member bill. Monthly exports exclude personal
+entries unless you explicitly include them.
+
+**Existing Supabase deployment:** run only
+[20261219_personal_expenses.sql](supabase/migrations/20261219_personal_expenses.sql)
+in the project's SQL Editor for this feature. New installations already
+include the table in [schema.sql](supabase/schema.sql). The table uses Auth
+user IDs and owner-only read/write policies, independent of groups.
+
+If the table is missing, purchases are kept in local storage keyed by the
+signed-in user's ID. This is device storage, not encrypted backup. Do not
+clear app data, uninstall, or clear site storage before syncing. Once the
+table is ready, reopen the tracker on each device with pending purchases
+and the original account. The tracker uploads pending entries with stable
+IDs and loads the selected month. Verify the entries on a second device.
+Group sync continues to work independently.
+
+Run `node --test tests/personal-expenses.test.mjs` with Node 24 to check
+calendar boundaries, account separation, amount validation and group totals.
 
 ## Configure Supabase
 
@@ -188,37 +227,10 @@ adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 Google Play distributes optimized APKs from an uploaded Android App Bundle.
 Build and upload the AAB; use the release APK only for direct testing.
 
-Create an upload keystore once. Store it in a password manager or CI secret
-store, not in Git:
-
-```powershell
-keytool -genkeypair -v -storetype PKCS12 `
-  -keystore splitkaro-upload.keystore `
-  -alias splitkaro-upload `
-  -keyalg RSA -keysize 2048 -validity 10000
-```
-
-Configure Gradle signing with developer-local properties or CI secrets. Do not
-commit `*.keystore`, `*.jks`, passwords, or signing configuration containing
-secrets. Then build:
-
-```powershell
-npm.cmd run build
-npx.cmd cap sync android
-Set-Location android
-cmd /c gradlew.bat :app:bundleRelease :app:assembleRelease
-```
-
-Artifacts:
-
-```text
-android/app/build/outputs/bundle/release/app-release.aab
-android/app/build/outputs/apk/release/app-release.apk
-```
-
-For CI, inject signing credentials through the CI secret manager, run the
-build with the production Supabase environment variables, and retain the
-keystore independently of the repository.
+Use `npm.cmd run android:play` on the configured signing machine. Follow
+[the release guide](ANDROID_RELEASE.md) to configure keys and bundletool.
+This command checks signatures and validates the bundle before copying it to
+`play-output/`. The only Play upload is the resulting **.aab** file.
 
 ## Play Store release gates
 
@@ -227,14 +239,7 @@ Complete every item below before submitting to a production track.
 ### 1. Current target API
 
 As of the current release policy, new apps and app updates submitted from
-August 31, 2026 must target Android 16/API 36 or higher. The repository's
-generated project is API 35 today, so update and test
-`android/variables.gradle` before submission:
-
-```gradle
-compileSdkVersion = 36
-targetSdkVersion = 36
-```
+August 31, 2026 must target Android 16/API 36 or higher. The project now targets API 36.
 
 Confirm the current requirement in the official
 [target API documentation](https://developer.android.com/google/play/requirements/target-sdk).
@@ -281,7 +286,7 @@ requirements](https://support.google.com/googleplay/android-developer/answer/107
 
 ### 5. Signing and package identity
 
-- Keep `com.splitkaro.app` stable after publishing; package names are permanent.
+- Keep `io.github.rohitkr0111.splitkaro` stable after publishing; package names are permanent.
 - Use Play App Signing where appropriate.
 - Keep the upload keystore backed up securely.
 - Increment `versionCode` for every upload and update `versionName` for user-
@@ -318,7 +323,7 @@ git diff --check
 Android verification requires a configured SDK and device/emulator:
 
 ```powershell
-npm.cmd run android:release:check
+npm.cmd run android:play
 ```
 
 The repository currently has no automated end-to-end test suite. Treat the
@@ -329,11 +334,11 @@ calling the app production-ready.
 ## Deployment order
 
 1. Configure and validate the production Supabase project.
-2. Implement account deletion and publish the privacy policy.
-3. Update and verify the current target API requirement.
+2. Publish /privacy and /delete-account and test deletion processing.
+3. Verify the current target API requirement.
 4. Run the web build, lint, manual Android matrix, and security review.
 5. Configure release signing and build the AAB.
-6. Create the Play Console app using package ID `com.splitkaro.app`.
+6. Create the Play Console app using package ID `io.github.rohitkr0111.splitkaro`.
 7. Complete store listing, Data safety, content rating, privacy, and review
    access forms.
 8. Upload the AAB to **Internal testing** and verify installation and upgrade.

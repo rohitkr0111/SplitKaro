@@ -70,7 +70,7 @@ export const CreateGroup: React.FC = () => {
       {/* Header */}
       <div className="flex items-center gap-3 mb-6">
         <button
-          onClick={() => navigate('/')}
+          onClick={() => navigate('/groups')}
           className="p-1.5 rounded-md text-gray-500 hover:text-gray-900 hover:bg-gray-100 transition-colors"
         >
           <ArrowLeft size={18} />
@@ -135,7 +135,7 @@ export const CreateGroup: React.FC = () => {
 
         {/* Members Card */}
         <div className="card p-5">
-          <div className="flex items-center justify-between mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
             <div className="flex items-center gap-1.5 text-xs font-bold text-gray-700 uppercase tracking-wide">
               <Users size={14} className="text-[#1CC29F]" />
               <span>Group Members</span>
@@ -151,8 +151,8 @@ export const CreateGroup: React.FC = () => {
 
           <div className="space-y-2">
             {members.map((m, i) => (
-              <div key={i} className="flex gap-2 items-center">
-                <span className="w-6 text-center text-xs font-semibold text-gray-400">
+              <div key={i} className="grid grid-cols-[1.25rem_minmax(0,1fr)_auto] sm:grid-cols-[1.25rem_minmax(0,1fr)_minmax(0,1fr)_auto] gap-2 items-center border-b border-gray-100 pb-3">
+                <span className="row-span-2 sm:row-span-1 text-center text-xs font-semibold text-gray-400">
                   {i + 1}.
                 </span>
                 <input
@@ -161,7 +161,7 @@ export const CreateGroup: React.FC = () => {
                   value={m.name}
                   onChange={(e) => updateMember(i, 'name', e.target.value)}
                   placeholder={`Member ${i + 1} Name`}
-                  className="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-xs focus:border-[#1CC29F] focus:ring-1 focus:ring-[#1CC29F] outline-none"
+                  className="w-full min-w-0 col-start-2 px-3 py-3 rounded-lg border border-gray-300 text-sm focus:border-[#1CC29F] focus:ring-1 focus:ring-[#1CC29F] outline-none"
                 />
                 <input
                   required
@@ -169,13 +169,14 @@ export const CreateGroup: React.FC = () => {
                   value={m.phone}
                   onChange={(e) => updateMember(i, 'phone', e.target.value)}
                   placeholder="Email or Mobile"
-                  className="flex-1 px-3 py-2 rounded-lg border border-gray-300 text-xs focus:border-[#1CC29F] focus:ring-1 focus:ring-[#1CC29F] outline-none"
+                  className="w-full min-w-0 col-start-2 sm:col-start-3 px-3 py-3 rounded-lg border border-gray-300 text-sm focus:border-[#1CC29F] focus:ring-1 focus:ring-[#1CC29F] outline-none"
                 />
                 {members.length > 2 && (
                   <button
                     type="button"
                     onClick={() => removeMember(i)}
-                    className="p-1 text-gray-400 hover:text-red-600 rounded"
+                    aria-label={`Remove member ${i + 1}`}
+                    className="row-start-1 col-start-3 sm:col-start-4 row-span-2 sm:row-span-1 p-2 text-gray-500 hover:text-red-600 rounded"
                   >
                     <X size={15} />
                   </button>

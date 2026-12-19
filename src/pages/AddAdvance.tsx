@@ -38,7 +38,7 @@ export const AddAdvance: React.FC = () => {
   };
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-6">
+    <div className="max-w-2xl mx-auto px-4 py-6 [overflow-wrap:anywhere]">
       <div className="flex items-center gap-3 mb-6">
         <button onClick={() => navigate(`/groups/${group.id}`)}
           className="p-2 rounded-xl text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors">
@@ -102,7 +102,7 @@ export const AddAdvance: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             {group.members.map((m) => (
               <button key={m.id} type="button" onClick={() => setPaidBy(m.id)}
-                className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
+                className={`flex max-w-full items-center gap-2 px-3 py-2.5 rounded-xl border-2 text-sm font-medium transition-all ${
                   paidBy === m.id ? 'border-amber-500 bg-amber-50 text-amber-700' : 'border-gray-100 text-gray-600 hover:border-gray-200 bg-slate-50'
                 }`}>
                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold"

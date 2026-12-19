@@ -26,6 +26,9 @@ export interface Expense {
   note?: string;
 }
 
+/** A private purchase, independent of group members and settlements. */
+export type PersonalExpense = Pick<Expense, 'id' | 'title' | 'amount' | 'category' | 'date' | 'note'>;
+
 export interface AdvancePayment {
   id: string;
   groupId: string;
